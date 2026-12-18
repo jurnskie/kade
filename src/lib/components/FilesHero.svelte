@@ -34,7 +34,20 @@
   });
 </script>
 
-{#if tab.view === "files" && tab.hasFiles && side && paths.length}
+{#if tab.view === "files" && tab.hasFiles && tab.filesMode === "compare"}
+  {@const down = tab.comparePending.download}
+  {@const up = tab.comparePending.upload}
+  {#if down.length}
+    <button class="pill" onclick={() => tabs.send(tab, "download", [...down])}>
+      <span class="txt">{t("Download {n} from server", { n: down.length })}</span>
+    </button>
+  {/if}
+  {#if up.length}
+    <button class="pill up" onclick={() => tabs.send(tab, "upload", [...up])}>
+      <span class="txt">{t("Upload {n} newer items", { n: up.length })}</span>
+    </button>
+  {/if}
+{:else if tab.view === "files" && tab.hasFiles && side && paths.length}
   <span class="into" title={dest}>{t("into {path}", { path: dest })}</span>
   <button class="pill" class:up={upload} title={label} onclick={() => tabs.send(tab, upload ? "upload" : "download", [...paths])}>
     <span class="txt">{label}</span>

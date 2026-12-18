@@ -20,6 +20,10 @@ export interface Tab {
   terminalStarted: boolean;
   localRefresh: number;
   remoteRefresh: number;
+  /** Files shows the two panes (browse) or one joined list (compare); per tab, not remembered. */
+  filesMode: "browse" | "compare";
+  /** What Compare would transfer, kept here for the hero action; written by the compare list. */
+  comparePending: { upload: string[]; download: string[] };
   /** What is selected in each pane (reported by FilePane), and the pane that changed last. */
   selection: { local: string[]; remote: string[]; last: Side };
   /** A remembered folder being tried for the first time, with the folder to use if it fails. */
@@ -182,6 +186,8 @@ class Tabs {
         serverGone: false,
         localRefresh: 0,
         remoteRefresh: 0,
+        filesMode: "browse",
+        comparePending: { upload: [], download: [] },
         selection: { local: [], remote: [], last: "local" },
       });
       this.connectActivated = true;
