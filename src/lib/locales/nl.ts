@@ -417,6 +417,12 @@ const nl: Record<string, string> = {
   "No connections in this workspace yet.": "Nog geen verbindingen in deze workspace.",
   "Close {name}": "{name} sluiten",
   "Open connections": "Open verbindingen",
+  "This Mac": "Deze Mac",
+  "Upload {name}": "{name} uploaden",
+  "Download {name}": "{name} downloaden",
+  "Upload {n} items": "{n} items uploaden",
+  "Download {n} items": "{n} items downloaden",
+  "into {path}": "naar {path}",
 };
 
 export default nl;

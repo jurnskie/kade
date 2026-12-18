@@ -7,6 +7,7 @@
   import TopBar from "$lib/components/TopBar.svelte";
   import ServerBrowser from "$lib/components/ServerBrowser.svelte";
   import ConnectionHeader from "$lib/components/ConnectionHeader.svelte";
+  import FilesHero from "$lib/components/FilesHero.svelte";
   import TabView from "$lib/components/TabView.svelte";
   import ConnectDialog from "$lib/components/ConnectDialog.svelte";
   import SettingsPage from "$lib/components/SettingsPage.svelte";
@@ -255,7 +256,9 @@
     <!-- Kept mounted while the server browser shows, so terminals and transfers carry on. -->
     <div class="stage" class:hidden={!shownTab}>
       {#if shownTab}
-        <ConnectionHeader tab={shownTab} />
+        <ConnectionHeader tab={shownTab}>
+          {#snippet hero()}<FilesHero tab={shownTab} />{/snippet}
+        </ConnectionHeader>
       {/if}
       {#each tabs.list as tab, i (tab.sessionId)}
         <TabView bind:tab={tabs.list[i]} onrestore={restoreBackup} />
