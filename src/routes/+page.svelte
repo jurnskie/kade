@@ -11,7 +11,7 @@
   import TabView from "$lib/components/TabView.svelte";
   import ConnectDialog from "$lib/components/ConnectDialog.svelte";
   import SettingsPage from "$lib/components/SettingsPage.svelte";
-  import BackupsDialog from "$lib/components/BackupsDialog.svelte";
+  import BackupsView from "$lib/components/BackupsView.svelte";
   import ImportDialog from "$lib/components/ImportDialog.svelte";
   import QuickSwitcher from "$lib/components/QuickSwitcher.svelte";
   import WorkspaceDialog from "$lib/components/WorkspaceDialog.svelte";
@@ -21,7 +21,7 @@
   import Toasts from "$lib/components/Toasts.svelte";
   import DragGhost from "$lib/components/DragGhost.svelte";
   import { workspaceIdOf } from "$lib/workspaces";
-  import { SERVERS, type Screen } from "$lib/screen";
+  import { BACKUPS, SERVERS, type Screen } from "$lib/screen";
   import { i18n, syncBackendLanguage, t, tn } from "$lib/i18n.svelte";
   import { edits } from "$lib/edits.svelte";
   import { transfers } from "$lib/transfers.svelte";
@@ -36,7 +36,6 @@
   /** The settings page, open on a section (null: the top). */
   let settings = $state<{ section: string | null } | null>(null);
   let importOpen = $state(false);
-  let backupsOpen = $state(false);
   let switcherOpen = $state(false);
   /** The connection waiting for the user to confirm its deletion. */
   let deleting = $state<ServerProfile | null>(null);
@@ -45,6 +44,20 @@
   let screen = $state<Screen>(SERVERS);
 
   const newConnection = (group?: string) => (dialog = { initial: null, group, key: Date.now() });
+
+  /** The screen the Backups button returns to when pressed again. */
+  let beforeBackups: Screen = SERVERS;
+  const toggleBackups = () => {
+    const overSettings = !!settings;
+    settings = null;
+    if (screen.kind !== "backups") {
+      beforeBackups = screen;
+      screen = BACKUPS;
+    } else if (!overSettings) {
+      const gone = beforeBackups.kind === "tab" && !tabs.find(beforeBackups.sessionId);
+      screen = gone ? SERVERS : beforeBackups;
+    }
+  };
 
   const showServers = () => {
     settings = null;
@@ -70,8 +83,9 @@
     const id = tabs.activeId;
     const byConnect = tabs.takeConnectActivation();
     const onTab = untrack(() => screen.kind === "tab");
-    if (!id) screen = SERVERS;
-    else if (byConnect || onTab) screen = { kind: "tab", sessionId: id };
+    if (!id) {
+      if (onTab) screen = SERVERS;
+    } else if (byConnect || onTab) screen = { kind: "tab", sessionId: id };
   });
 
   /** The tab on screen, if any. */
@@ -248,7 +262,7 @@
     onservers={showServers}
     onselect={showTab}
     onsearch={() => (switcherOpen = true)}
-    onbackups={() => (backupsOpen = true)}
+    onbackups={toggleBackups}
     onsettings={() => (settings = settings ? null : { section: null })}
   />
 
@@ -265,7 +279,14 @@
       {/each}
     </div>
 
-    {#if screen.kind === "servers"}
+    {#if screen.kind === "backups"}
+      <BackupsView
+        retentionDays={store.settings.backup_retention_days}
+        sessionFor={tabs.sessionFor}
+        onrestored={() => tabs.refreshAll()}
+        onsettings={() => (settings = { section: "backups" })}
+      />
+    {:else if screen.kind === "servers"}
       <ServerBrowser
         servers={store.visibleServers}
         connected={tabs.connectedIds}
@@ -346,15 +367,6 @@
     }}
     onnew={() => newConnection()}
     onclose={() => (switcherOpen = false)}
-  />
-{/if}
-
-{#if backupsOpen}
-  <BackupsDialog
-    retentionDays={store.settings.backup_retention_days}
-    sessionFor={tabs.sessionFor}
-    onrestored={() => tabs.refreshAll()}
-    onclose={() => (backupsOpen = false)}
   />
 {/if}
 

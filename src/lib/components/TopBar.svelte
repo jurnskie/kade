@@ -28,6 +28,7 @@
 
   // With the settings page open, the settings button is the active screen.
   const onServers = $derived(!settingsOpen && screen.kind === "servers");
+  const onBackups = $derived(!settingsOpen && screen.kind === "backups");
   const activeSession = $derived(!settingsOpen && screen.kind === "tab" ? screen.sessionId : null);
 </script>
 
@@ -56,7 +57,7 @@
       <kbd>{modKey} K</kbd>
     </button>
   {/if}
-  <button class="round" title="Backups" aria-label="Backups" onclick={onbackups}><History size={17} /></button>
+  <button class="round" class:on={onBackups} title="Backups" aria-label="Backups" onclick={onbackups}><History size={17} /></button>
   <button class="round" class:on={settingsOpen} title={t("Settings")} aria-label={t("Settings")} onclick={onsettings}>
     <Settings size={17} />
   </button>
