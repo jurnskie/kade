@@ -39,7 +39,6 @@
   let {
     label,
     icon: Icon,
-    accent = false,
     path = $bindable(),
     home = "",
     load,
@@ -61,10 +60,10 @@
     onloaderror,
     linkLabel = "",
     onlink,
+    onselect,
   }: {
     label: string;
     icon: Component<{ size?: number; color?: string }>;
-    accent?: boolean;
     path: string;
     home?: string;
     load: (path: string) => Promise<Entry[]>;
@@ -96,6 +95,8 @@
     /** "Link this folder"; empty hides the button. */
     linkLabel?: string;
     onlink?: () => void;
+    /** The selected paths (visible ones, in list order) changed. */
+    onselect?: (paths: string[]) => void;
   } = $props();
 
   let entries = $state<Entry[]>([]);
@@ -117,7 +118,7 @@
   let loadedPath: string | null = null;
 
   // Rows have a fixed height (see `td`), so only the visible window is rendered.
-  const ROW = 33;
+  const ROW = 38;
   const OVERSCAN = 8;
   let scrollEl = $state<HTMLDivElement>();
   let scrollTop = $state(0);
@@ -134,6 +135,11 @@
   const first = $derived(Math.max(0, Math.floor((scrollTop - headH) / ROW) - OVERSCAN));
   const last = $derived(Math.min(visible.length, Math.ceil((scrollTop + viewH - headH) / ROW) + OVERSCAN));
   const windowed = $derived(visible.slice(first, last));
+
+  const selectedPaths = $derived(visible.filter((e) => selected.has(e.path)).map((e) => e.path));
+  $effect(() => {
+    onselect?.(selectedPaths);
+  });
 
   const hiddenCount = $derived(showHidden ? 0 : entries.length - visible.length);
 
@@ -434,26 +440,29 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <section class="pane" aria-label={label} tabindex="0" onkeydown={onPaneKey}>
   <header class="ph">
-    <div class="loc">
-      <Icon size={16} color={accent ? "var(--pine)" : "var(--ink2)"} />
-      <em class:accent>{label}</em>
-    </div>
-    <nav class="crumb mono" class:tight={collapsed >= crumbs.length - 2 && collapsed > 0} bind:this={crumbEl} bind:clientWidth={crumbW}>
-      {#each shown as c, i (c.path + (c.gap ? "…" : ""))}
-        {#if i > 0 && shown[i - 1].name !== "/"}<span class="sep">/</span>{/if}
-        <button class:last={i === shown.length - 1} title={c.path} onclick={() => go(c.path)}>{c.name}</button>
-      {/each}
-    </nav>
+    <Icon size={17} />
+    <h2 class="loc" title={label}>{label}</h2>
     <div class="tools">
       {#if linkLabel && onlink}<button class="link" onclick={onlink}>{linkLabel}</button>{/if}
-      <button title={t("Back")} onclick={back}><ArrowLeft size={15} /></button>
-      <button title={t("Up one folder")} onclick={() => go(parentPath(path))}><ArrowUp size={15} /></button>
-      <button title={t("Refresh")} onclick={() => reloadTick++}><RefreshCw size={15} /></button>
-      <button title={showHidden ? t("Hide hidden files") : t("Show hidden files")} onclick={() => (showHidden = !showHidden)}>
+      <button class="round" title={t("Back")} aria-label={t("Back")} onclick={back}><ArrowLeft size={15} /></button>
+      <button class="round" title={t("Up one folder")} aria-label={t("Up one folder")} onclick={() => go(parentPath(path))}><ArrowUp size={15} /></button>
+      <button class="round" title={t("Refresh")} aria-label={t("Refresh")} onclick={() => reloadTick++}><RefreshCw size={15} /></button>
+      <button
+        class="round"
+        title={showHidden ? t("Hide hidden files") : t("Show hidden files")}
+        aria-label={showHidden ? t("Hide hidden files") : t("Show hidden files")}
+        onclick={() => (showHidden = !showHidden)}
+      >
         {#if showHidden}<Eye size={15} />{:else}<EyeOff size={15} />{/if}
       </button>
     </div>
   </header>
+  <nav class="crumb" class:tight={collapsed >= crumbs.length - 2 && collapsed > 0} bind:this={crumbEl} bind:clientWidth={crumbW}>
+    {#each shown as c, i (c.path + (c.gap ? "…" : ""))}
+      {#if i > 0 && shown[i - 1].name !== "/"}<span class="sep">/</span>{/if}
+      <button class:last={i === shown.length - 1} title={c.path} onclick={() => go(c.path)}>{c.name}</button>
+    {/each}
+  </nav>
 
   <div class="load" class:on={loading}></div>
 
@@ -494,13 +503,13 @@
           >
             <td class="n">
               <div>
-                <EntryIcon size={16} color={selected.has(entry.path) ? "var(--pine)" : "var(--lichen)"} />
+                <EntryIcon size={16} />
                 <span>{entry.name}</span>
               </div>
             </td>
-            <td class="s mono">{entry.is_dir ? "—" : formatSize(entry.size)}</td>
+            <td class="s">{entry.is_dir ? "—" : formatSize(entry.size)}</td>
             <td class="m c-mod">{formatDate(entry.modified)}</td>
-            {#if showPermissions}<td class="p mono c-perm">{entry.permissions ?? ""}</td>{/if}
+            {#if showPermissions}<td class="p c-perm">{entry.permissions ?? ""}</td>{/if}
           </tr>
         {/each}
         {#if last < visible.length}<tr class="sp" style:height="{(visible.length - last) * ROW}px"><td colspan="4"></td></tr>{/if}
@@ -638,16 +647,13 @@
     <span>
       {#if selected.size > 0}{t("{n} of {total} selected", { n: selected.size, total: visible.length })}{:else}{tn(visible.length, "{n} item", "{n} items")}{/if}{#if hiddenCount > 0} · {t("{n} hidden", { n: hiddenCount })}{/if}
     </span>
-    <span class="mono">{footerNote}</span>
+    <span class="note">{footerNote || path}</span>
   </footer>
 </section>
 
 <style>
   .pane:focus {
     outline: none;
-  }
-  .pane:focus-within {
-    border-color: var(--line-strong);
   }
   .menu {
     position: fixed;
@@ -659,8 +665,8 @@
     white-space: nowrap;
     background: var(--paper);
     border: 1px solid var(--mist);
-    border-radius: 10px;
-    padding: 5px;
+    border-radius: 16px;
+    padding: 6px;
     box-shadow: var(--shadow-md);
     display: flex;
     flex-direction: column;
@@ -669,13 +675,13 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 6px 9px;
-    border-radius: 6px;
+    padding: 7px 11px;
+    border-radius: 999px;
     text-align: left;
     color: var(--granite);
   }
   .menu button:hover:not(:disabled) {
-    background: var(--pine-t);
+    background: var(--mist2);
   }
   .menu button:disabled {
     color: var(--faint);
@@ -743,6 +749,11 @@
     justify-content: flex-end;
     gap: 8px;
   }
+  .da .btn {
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-weight: 700;
+  }
   .btn.del {
     background: var(--danger);
     border-color: var(--danger);
@@ -750,8 +761,7 @@
   .pane {
     container: pane / inline-size;
     background: var(--paper);
-    border: 1px solid var(--mist);
-    border-radius: 12px;
+    border-radius: 24px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -761,42 +771,34 @@
   .ph {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 10px 10px 14px;
-    border-bottom: 1px solid var(--mist);
+    gap: 8px;
+    padding: 16px 16px 6px 20px;
   }
   .loc {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: none;
-  }
-  .loc em {
-    font-style: normal;
-    font-weight: 500;
-    font-size: 11px;
-    color: var(--lichen);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  .loc em.accent {
-    color: var(--pine);
+    font-size: 15px;
+    font-weight: 800;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .crumb {
     display: flex;
     align-items: center;
-    gap: 2px;
-    font-size: 12px;
+    gap: 3px;
+    padding: 0 20px 12px;
+    font-size: 14px;
     color: var(--lichen);
     /* Width independent of the content, so collapsing segments can't change what is measured. */
-    flex: 1 1 0;
+    flex: none;
+    width: 100%;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
   }
   .crumb button {
-    padding: 2px 3px;
-    border-radius: 4px;
+    padding: 1px 3px;
+    border-radius: 6px;
     flex: none;
   }
   .crumb button:hover {
@@ -809,7 +811,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--granite);
-    font-weight: 500;
+    font-weight: 700;
   }
   /* Nothing left to collapse: the current folder gives way, the rest stays. */
   .crumb.tight button.last {
@@ -823,22 +825,33 @@
   .tools {
     margin-left: auto;
     display: flex;
-    gap: 2px;
+    align-items: center;
+    gap: 6px;
     flex: none;
-    color: var(--ink2);
   }
-  .tools button {
-    padding: 5px;
-    border-radius: 6px;
+  .tools button.round {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--mist2);
     display: grid;
+    place-items: center;
+  }
+  .tools button.round:hover {
+    background: var(--mist);
   }
   .tools button.link {
-    font-size: 12px;
-    white-space: nowrap;
-    align-items: center;
-  }
-  .tools button:hover {
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 999px;
     background: var(--mist2);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    margin-right: 2px;
+  }
+  .tools button.link:hover {
+    background: var(--mist);
   }
   .scroll {
     -webkit-user-select: none;
@@ -847,21 +860,23 @@
     overflow: auto;
     min-height: 0;
     position: relative;
+    padding: 0 8px 8px;
+    border-top: 1px solid var(--mist);
   }
   table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
   }
   th {
     position: sticky;
     top: 0;
     background: var(--paper);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--lichen);
     text-align: left;
-    padding: 8px 14px 6px;
-    border-bottom: 1px solid var(--mist2);
+    padding: 9px 14px 7px;
     z-index: 1;
   }
   th.r {
@@ -870,7 +885,6 @@
   tr.sp td {
     height: auto;
     padding: 0;
-    border: 0;
   }
   .load {
     height: 2px;
@@ -892,45 +906,46 @@
   }
   td {
     padding: 0 14px;
-    height: 33px;
-    border-bottom: 1px solid var(--mist2);
+    height: 38px;
     white-space: nowrap;
   }
-  tr:hover td {
-    background: var(--zebra);
+  td:first-child {
+    border-radius: 999px 0 0 999px;
+  }
+  td:last-child {
+    border-radius: 0 999px 999px 0;
+  }
+  tr:hover:not(.sel) td {
+    background: var(--mist2);
   }
   td.n {
     width: 100%;
     max-width: 0;
+    font-weight: 600;
+    font-size: 14px;
   }
   td.n div {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
   }
   td.n span {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  td.m {
-    color: var(--lichen);
-    font-size: 12px;
+  td.m,
+  td.s,
+  td.p {
+    color: var(--ink2);
+    font-size: 13px;
   }
   td.s {
-    color: var(--ink2);
-    font-size: 12px;
     text-align: right;
   }
-  td.p {
-    font-size: 11.5px;
-    color: var(--lichen);
-  }
+  /* Selected: an ink pill. */
   tr.sel td {
-    background: var(--pine-t);
-  }
-  tr.sel td:first-child {
-    box-shadow: inset 3px 0 0 var(--pine);
-    font-weight: 600;
+    background: var(--inverse);
+    color: var(--on-inverse);
   }
   .state {
     display: flex;
@@ -951,20 +966,27 @@
     }
   }
   @container pane (max-width: 420px) {
-    .c-mod,
-    .loc em {
+    .c-mod {
       display: none;
     }
-    .pf .mono {
+    .pf .note {
       display: none;
     }
   }
   .pf {
-    padding: 8px 14px;
-    font-size: 11.5px;
+    padding: 12px 20px 14px;
+    font-size: 12.5px;
     color: var(--lichen);
-    border-top: 1px solid var(--mist2);
+    border-top: 1px solid var(--mist);
     display: flex;
     justify-content: space-between;
+    gap: 16px;
+  }
+  .pf .note {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
   }
 </style>

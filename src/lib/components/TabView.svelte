@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Laptop, Server } from "@lucide/svelte";
-  import { api, errorMessage, joinPath, localOps, remoteOps, type Entry, type RsyncSupport, type SyncDirection } from "$lib/api";
+  import { api, errorMessage, joinPath, localOps, remoteOps, type Entry, type RsyncSupport, type Side, type SyncDirection } from "$lib/api";
   import { tabs, type Tab } from "$lib/tabs.svelte";
   import { store } from "$lib/store.svelte";
   import { showError, toasts } from "$lib/toasts.svelte";
@@ -46,6 +46,11 @@
         : { direction, local: name ? joinPath(tab.localPath, name) : tab.localPath, remote: folder };
   }
 
+  function select(tab: Tab, side: Side, paths: string[]) {
+    tab.selection[side] = paths;
+    if (paths.length) tab.selection.last = side;
+  }
+
   async function openFile(side: "local" | "remote", entry: Entry) {
     try {
       if (side === "local") await api.openLocal(entry.path);
@@ -65,7 +70,7 @@
         refreshKey={tab.localRefresh}
         showHiddenDefault={store.settings.show_hidden}
         ops={localOps}
-        label={t("Local")}
+        label={t("This Mac")}
         icon={Laptop}
         bind:path={tab.localPath}
         home={tabs.localHome}
@@ -81,6 +86,7 @@
         onloaderror={(p) => tabs.listingFailed(tab, "local", p)}
         linkLabel={linked ? "" : t("Link this folder")}
         onlink={() => tabs.linkLocalFolder(tab).catch(showError)}
+        onselect={(paths) => select(tab, "local", paths)}
       />
       <FilePane
         side="remote"
@@ -98,11 +104,11 @@
         label={tab.server.name}
         showHiddenDefault={store.settings.show_hidden}
         icon={Server}
-        accent
         bind:path={tab.remotePath}
         load={(p) => api.remoteList(tab.sessionId, p)}
         ops={remoteOps(tab.sessionId)}
         showPermissions
+        onselect={(paths) => select(tab, "remote", paths)}
         footerNote={`${tab.server.user}@${tab.server.host}`}
       />
     </div>
@@ -153,7 +159,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
-    padding: 0 18px 16px;
+    padding: 0 28px 24px;
     min-height: 0;
   }
   .pagewrap {

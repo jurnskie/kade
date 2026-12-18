@@ -20,6 +20,8 @@ export interface Tab {
   terminalStarted: boolean;
   localRefresh: number;
   remoteRefresh: number;
+  /** What is selected in each pane (reported by FilePane), and the pane that changed last. */
+  selection: { local: string[]; remote: string[]; last: Side };
   /** A remembered folder being tried for the first time, with the folder to use if it fails. */
   restoring: { local?: { tried: string; fallback: string }; remote?: { tried: string; fallback: string } };
 }
@@ -180,6 +182,7 @@ class Tabs {
         serverGone: false,
         localRefresh: 0,
         remoteRefresh: 0,
+        selection: { local: [], remote: [], last: "local" },
       });
       this.connectActivated = true;
       this.activeId = c.session_id;
