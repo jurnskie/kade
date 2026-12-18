@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { listen } from "@tauri-apps/api/event";
-  import { Cable, Plus, Pencil, Trash2, Copy, Check, ArrowRight, TriangleAlert } from "@lucide/svelte";
+  import { Plus, Pencil, Trash2, Copy, Check, ArrowRight, TriangleAlert, Laptop, Server } from "@lucide/svelte";
   import { api, errorMessage, type ServerProfile, type Tunnel, type TunnelState } from "$lib/api";
   import { t, tn } from "$lib/i18n.svelte";
   import { store } from "$lib/store.svelte";
@@ -148,60 +148,71 @@
 </script>
 
 <section class="tunnels">
-  <header>
-    <div class="ic"><Cable size={18} color="var(--pine)" /></div>
-    <div class="id">
-      <h2>{t("Tunnels")}</h2>
-      <p>{t("Reach services on or behind {name} as if they ran on this computer.", { name: server.name })}</p>
-    </div>
+  <div class="intro">
+    <p>{t("Reach services on or behind {name} as if they ran on this computer.", { name: server.name })}</p>
     {#if tunnels.length && !form}
-      <button class="btn" onclick={() => startNew()}><Plus size={15} />{t("New tunnel")}</button>
+      <button class="add" onclick={() => startNew()}>{t("Add tunnel")}</button>
     {/if}
-  </header>
+  </div>
 
   {#if tunnels.length}
-    <div class="list">
+    <div class="card" role="table" aria-label={t("Tunnels")}>
+      <div class="cols head" role="row">
+        <span role="columnheader">{t("Name")}</span>
+        <span class="route" role="columnheader">
+          <b><Laptop size={14} />{t("This Mac")}</b><ArrowRight size={13} /><b><Server size={14} />{server.name}</b>
+        </span>
+        <span role="columnheader">{t("Status")}</span>
+        <span role="columnheader">{t("On")}</span>
+        <span></span>
+      </div>
       {#each tunnels as tun (tun.id)}
         {@const on = !!running[tun.id]}
-        <div class="row" class:on>
-          <button
-            class="switch"
-            role="switch"
-            aria-checked={on}
-            aria-label={on ? t("Stop tunnel") : t("Start tunnel")}
-            disabled={busy === tun.id}
-            onclick={() => toggle(tun)}
-          ><span></span></button>
-          <div class="t">
-            <b>{label(tun)}</b>
-            <span class="route mono">
-              127.0.0.1:{tun.local_port}<ArrowRight size={12} />{tun.remote_host}:{tun.remote_port}
-            </span>
+        <div class="cols row" role="row">
+          <div class="nm" role="cell">
+            <b title={label(tun)}>{label(tun)}</b>
+            {#if tun.auto_start}<small>{t("Starts on connect")}</small>{/if}
           </div>
-          {#if tun.auto_start}<span class="tag">{t("Starts on connect")}</span>{/if}
-          <span class="st" class:live={on}>{statusText(tun)}</span>
-          <button class="ib" title={t("Copy address")} onclick={() => copy(tun)}>
-            {#if copied === tun.id}<Check size={14} color="var(--pine)" />{:else}<Copy size={14} />{/if}
-          </button>
-          <button class="ib" title={t("Edit")} onclick={() => ((formError = null), (form = { ...tun }))}><Pencil size={14} /></button>
-          <button class="ib" title={t("Delete")} onclick={() => (deleting = tun)}><Trash2 size={14} /></button>
+          <span class="route" role="cell">
+            <span class="end"><Laptop size={15} />127.0.0.1:{tun.local_port}</span><ArrowRight size={14} />
+            <span class="end"><Server size={15} />{tun.remote_host}:{tun.remote_port}</span>
+          </span>
+          <span class="st" class:live={on} role="cell"><i></i>{statusText(tun)}</span>
+          <span role="cell">
+            <button
+              class="switch"
+              class:on
+              role="switch"
+              aria-checked={on}
+              aria-label={on ? t("Stop tunnel") : t("Start tunnel")}
+              disabled={busy === tun.id}
+              onclick={() => toggle(tun)}
+            ><span></span></button>
+          </span>
+          <span class="acts" role="cell">
+            <button class="ib" title={t("Copy address")} aria-label={t("Copy address")} onclick={() => copy(tun)}>
+              {#if copied === tun.id}<Check size={15} color="var(--online)" />{:else}<Copy size={15} />{/if}
+            </button>
+            <button class="ib" title={t("Edit")} aria-label={t("Edit")} onclick={() => ((formError = null), (form = { ...tun }))}><Pencil size={15} /></button>
+            <button class="ib" title={t("Delete")} aria-label={t("Delete")} onclick={() => (deleting = tun)}><Trash2 size={15} /></button>
+          </span>
         </div>
       {/each}
     </div>
   {:else if !form}
-    <div class="empty">
+    <div class="card empty">
       <p>{t("No tunnels yet. Forward a port on the server to this computer, for a database client or an admin page that only listens locally.")}</p>
       <div class="presets">
         {#each PRESETS as p (p.port)}
-          <button class="btn" onclick={() => startNew(p)}><Plus size={14} />{p.name}</button>
+          <button class="pill" onclick={() => startNew(p)}><Plus size={14} />{p.name}</button>
         {/each}
-        <button class="btn ghost" onclick={() => startNew()}>{t("Other…")}</button>
+        <button class="pill ghost" onclick={() => startNew()}>{t("Other…")}</button>
       </div>
     </div>
   {/if}
 
   {#if form}
-    <form class="form" onsubmit={(e) => (e.preventDefault(), saveForm())}>
+    <form class="card form" onsubmit={(e) => (e.preventDefault(), saveForm())}>
       <div class="fields">
         <label class="f name">
           <span>{t("Name")}</span>
@@ -227,8 +238,8 @@
       {/if}
       {#if formError}<p class="err">{formError}</p>{/if}
       <div class="actions">
-        <button type="button" class="btn ghost" onclick={() => (form = null)}>{t("Cancel")}</button>
-        <button type="submit" class="btn pri" disabled={!formValid}>{form.id ? t("Save") : t("Add tunnel")}</button>
+        <button type="button" class="pill ghost" onclick={() => (form = null)}>{t("Cancel")}</button>
+        <button type="submit" class="pill ink" disabled={!formValid}>{form.id ? t("Save") : t("Add tunnel")}</button>
       </div>
     </form>
   {/if}
@@ -255,143 +266,212 @@
   .tunnels {
     flex: 1;
     overflow-y: auto;
-    padding: 0 18px 18px;
+    padding: 0 28px 24px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
-  header {
+  .intro {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 4px 2px 2px;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 40px;
   }
-  .ic {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--pine-t);
-    display: grid;
-    place-items: center;
+  .intro p {
+    color: var(--ink2);
+    font-size: 13.5px;
+  }
+  .add,
+  .pill.ink {
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--inverse);
+    color: var(--on-inverse);
+    font-weight: 700;
     flex: none;
   }
-  .id {
-    flex: 1;
-    min-width: 0;
+  .add:hover,
+  .pill.ink:hover:not(:disabled) {
+    opacity: 0.88;
   }
-  h2 {
-    font-size: 17px;
-    font-weight: 600;
+  .pill.ink:disabled {
+    background: var(--mist2);
+    color: var(--faint);
+    cursor: not-allowed;
   }
-  .id p {
-    color: var(--lichen);
-    font-size: 12px;
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--mist2);
+    font-weight: 700;
+    white-space: nowrap;
   }
-  .list {
+  .pill:hover {
+    background: var(--mist);
+  }
+  .pill.ghost {
+    background: transparent;
+    color: var(--ink2);
+  }
+  .pill.ink {
+    height: 40px;
+  }
+  .card {
     background: var(--paper);
-    border: 1px solid var(--mist);
-    border-radius: 12px;
+    border-radius: 24px;
     overflow: hidden;
+    flex: none;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) 150px 56px 120px;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+  }
+  .head {
+    height: 56px;
+    color: var(--lichen);
+    font-size: 12.5px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--mist2);
+  }
+  .head b {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--granite);
+    font-weight: 700;
   }
   .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 11px 12px 11px 14px;
+    min-height: 66px;
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
   .row + .row {
     border-top: 1px solid var(--mist2);
   }
-  .t {
-    flex: 1;
+  .nm {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
   }
-  .t b {
-    font-weight: 600;
+  .nm b {
+    display: block;
+    font-size: 19px;
+    font-weight: 850;
+    font-stretch: 80%;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .nm small {
+    display: block;
+    color: var(--lichen);
+    font-size: 12px;
+  }
   .route {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--lichen);
+  }
+  .end {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    color: var(--lichen);
+    gap: 8px;
+    min-width: 0;
+    color: var(--granite);
+    font-weight: 700;
+    font-size: 14px;
     white-space: nowrap;
-  }
-  .row.on .route {
-    color: var(--ink2);
-  }
-  .tag {
-    font-size: 11px;
-    padding: 2px 7px;
-    border-radius: 4px;
-    background: var(--mist2);
-    color: var(--ink2);
-    flex: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .st {
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
     color: var(--lichen);
-    min-width: 90px;
-    text-align: right;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .st i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
     flex: none;
   }
   .st.live {
-    color: var(--pine);
-    font-weight: 600;
+    color: var(--online);
+  }
+  .st.live i {
+    background: var(--online);
+    border-color: var(--online);
+  }
+  .acts {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
   }
   .ib {
-    padding: 6px;
-    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--mist2);
     color: var(--ink2);
     display: grid;
+    place-items: center;
     flex: none;
   }
   .ib:hover {
-    background: var(--mist2);
+    background: var(--mist);
+    color: var(--granite);
   }
   .switch {
-    width: 34px;
-    height: 20px;
-    border-radius: 99px;
-    background: var(--control);
+    width: 40px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--mist);
     position: relative;
     flex: none;
+    display: block;
     transition: background 0.15s;
   }
   .switch span {
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: var(--paper);
     box-shadow: var(--shadow-sm);
     transition: transform 0.15s;
   }
-  .switch[aria-checked="true"] {
-    background: var(--pine);
+  .switch.on {
+    background: var(--inverse);
   }
-  .switch[aria-checked="true"] span {
-    transform: translateX(14px);
+  .switch.on span {
+    transform: translateX(16px);
+    background: var(--on-inverse);
   }
   .switch:disabled {
     opacity: 0.6;
   }
   .empty {
-    background: var(--paper);
-    border: 1px dashed var(--line-strong);
-    border-radius: 12px;
-    padding: 22px;
+    padding: 28px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     align-items: flex-start;
   }
   .empty p {
@@ -405,13 +485,10 @@
     gap: 8px;
   }
   .form {
-    background: var(--paper);
-    border: 1px solid var(--mist);
-    border-radius: 12px;
-    padding: 14px 16px;
+    padding: 20px 24px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
   .fields {
     display: flex;
@@ -422,8 +499,8 @@
   .f {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    width: 96px;
+    gap: 6px;
+    width: 110px;
   }
   .f.name {
     flex: 1 1 100%;
@@ -435,20 +512,20 @@
   }
   .f span {
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 700;
     color: var(--ink2);
   }
   .arrow {
-    height: 34px;
+    height: 40px;
     display: grid;
     place-items: center;
   }
   input:not([type="checkbox"]) {
-    height: 34px;
-    border: 1px solid var(--mist);
-    border-radius: 8px;
-    padding: 0 10px;
-    background: var(--paper);
+    height: 40px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0 16px;
+    background: var(--mist2);
     outline: 0;
     width: 100%;
   }
@@ -463,11 +540,11 @@
     color: var(--ink2);
   }
   .check input {
-    accent-color: var(--pine);
+    accent-color: var(--inverse);
   }
   .hint {
     font-size: 12px;
-    color: var(--amber);
+    color: var(--amber-ink);
   }
   .err {
     font-size: 12.5px;
@@ -478,12 +555,25 @@
     justify-content: flex-end;
     gap: 8px;
   }
+  @container main (max-width: 900px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 56px 112px;
+    }
+    .cols > :nth-child(3) {
+      display: none;
+    }
+  }
   @container main (max-width: 760px) {
     .tunnels {
       padding: 0 12px 12px;
     }
-    .tag,
-    .st {
+    .intro p {
+      display: none;
+    }
+    .cols {
+      grid-template-columns: minmax(0, 1fr) 56px 112px;
+    }
+    .cols > :nth-child(2) {
       display: none;
     }
   }

@@ -15,6 +15,7 @@
     top,
     blur = true,
     ring = false,
+    radius = 14,
     escape = true,
     header,
     children,
@@ -37,6 +38,8 @@
     /** A hairline around the sheet, for large sheets that need a crisp edge. */
     ring?: boolean;
     escape?: boolean;
+    /** Corner radius of the sheet in px. */
+    radius?: number;
     /** The dialog's own header; it gets the close button to place in its layout. */
     header?: Snippet<[close: Snippet]>;
     children: Snippet;
@@ -100,6 +103,7 @@
   style:width="min({width}px, calc(100vw - 32px))"
   style:top
   style:padding={pad}
+  style:border-radius="{radius}px"
   style:gap={pad != null ? `${gap}px` : undefined}
 >
   {@render header?.(close)}
@@ -128,7 +132,6 @@
     display: flex;
     flex-direction: column;
     background: var(--paper);
-    border-radius: 14px;
     box-shadow: var(--shadow-lg);
     overflow: hidden;
     -webkit-user-select: text;

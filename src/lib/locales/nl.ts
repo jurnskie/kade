@@ -442,6 +442,8 @@ const nl: Record<string, string> = {
   "Download {name} from the server": "{name} downloaden van de server",
   "Same size, but the contents may differ": "Zelfde grootte, maar de inhoud kan verschillen",
   "Opens on both sides": "Opent aan beide kanten",
+  "On": "Aan",
+  "Change in Settings": "Aanpassen in Instellingen",
 };
 
 export default nl;

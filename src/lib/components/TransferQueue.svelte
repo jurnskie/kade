@@ -88,19 +88,19 @@
 {#if jobs.length}
   <div class="q">
     <div class="qh">
-      <ArrowUpDown size={16} color="var(--pine)" />
+      <ArrowUpDown size={16} />
       <b>{t("Transfers")}</b>
       <span class="meta">
         {#if active.length}{t("{n} active · {files} files · {size}", { n: active.length, files: totals.files, size: formatSize(totals.bytes) })}{:else}{t("all done")}{/if}
       </span>
       <div class="r">
         {#if pausable.length}
-          <button onclick={() => pausable.forEach((j) => act(api.transferPause(j.id, j.state !== "paused")))}>
+          <button class="lnk" onclick={() => pausable.forEach((j) => act(api.transferPause(j.id, j.state !== "paused")))}>
             {pausable.every((j) => j.state === "paused") ? t("Resume all") : t("Pause all")}
           </button>
         {/if}
         {#if jobs.length > active.length}
-          <button onclick={() => transfers.clearFinished()}>{t("Clear finished")}</button>
+          <button class="lnk" onclick={() => transfers.clearFinished()}>{t("Clear finished")}</button>
         {/if}
         <button class="ic" aria-label={open ? t("Collapse") : t("Expand")} onclick={() => (open = !open)}>
           {#if open}<ChevronDown size={16} />{:else}<ChevronUp size={16} />{/if}
@@ -112,13 +112,13 @@
         {#each jobs as j (j.id)}
           <div class="qr" class:fail={j.state === "failed"}>
             <span class="dir">
-              {#if j.state === "done"}<CircleCheck size={16} color="var(--pine)" />
+              {#if j.state === "done"}<CircleCheck size={16} color="var(--ink2)" />
               {:else if j.state === "failed"}<TriangleAlert size={16} color="var(--danger)" />
               {:else if j.state === "cancelled"}<Ban size={16} color="var(--lichen)" />
               {:else if j.state === "scanning" || j.state === "queued"}<LoaderCircle size={16} class="spin" color="var(--lichen)" />
-              {:else if j.kind === "sync"}<FolderSync size={16} color="var(--pine)" />
-              {:else if j.direction === "upload"}<ArrowUp size={16} color="var(--pine)" />
-              {:else}<ArrowDown size={16} color="var(--pine)" />{/if}
+              {:else if j.kind === "sync"}<FolderSync size={16} color={j.direction === "upload" ? "var(--accent)" : "var(--granite)"} />
+              {:else if j.direction === "upload"}<ArrowUp size={16} color="var(--accent)" />
+              {:else}<ArrowDown size={16} color="var(--granite)" />{/if}
             </span>
             <div class="nm">
               <b>{j.name}</b>
@@ -126,7 +126,7 @@
                 {#if j.error}{j.error}{:else if j.warning}{j.warning}{:else}{j.direction === "upload" ? "→" : "←"} {j.dest}{/if}
               </small>
             </div>
-            <div class="track"><i style:width="{pct(j)}%" class:dim={isFinished(j)}></i></div>
+            <div class="track"><i style:width="{pct(j)}%" class:up={j.direction === "upload"} class:dim={isFinished(j)}></i></div>
             <div class="num mono">
               {#if j.state === "running"}{formatSize(j.speed)}/s{:else}{formatSize(j.bytes_done)}{/if}
             </div>
@@ -163,7 +163,7 @@
 {/if}
 
 {#if confirming}
-  <Modal width={460} pad="22px 24px 18px" gap={12} onclose={() => (confirming = null)}>
+  <Modal width={460} radius={24} pad="26px 28px 22px" gap={12} onclose={() => (confirming = null)}>
     <h3>{t("Restore files?")}</h3>
     <p>
       {#if confirming.kind === "sync"}
@@ -173,33 +173,36 @@
       {/if}
     </p>
     <div class="ca">
-      <button class="btn ghost" onclick={() => (confirming = null)}>{t("Cancel")}</button>
-      <button class="btn pri" onclick={confirmRestore}>{t("Restore")}</button>
+      <button class="pill ghost" onclick={() => (confirming = null)}>{t("Cancel")}</button>
+      <button class="pill ink" onclick={confirmRestore}>{t("Restore")}</button>
     </div>
   </Modal>
 {/if}
 
 <style>
   .q {
-    margin: 0 18px 16px;
+    margin: 0 28px 24px;
     background: var(--paper);
-    border: 1px solid var(--mist);
-    border-radius: 12px;
+    border-radius: 24px;
     flex: none;
+    overflow: hidden;
     container: queue / inline-size;
   }
   .qh {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 14px;
+    padding: 12px 18px 12px 20px;
   }
   .qh b {
-    font-weight: 600;
+    font-weight: 850;
+    font-stretch: 80%;
+    font-size: 17px;
+    letter-spacing: -0.01em;
   }
   .meta {
     color: var(--lichen);
-    font-size: 12px;
+    font-size: 12.5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -207,19 +210,26 @@
   .r {
     margin-left: auto;
     display: flex;
-    gap: 12px;
+    gap: 14px;
     align-items: center;
     color: var(--ink2);
-    font-size: 12px;
+    font-size: 12.5px;
     flex: none;
   }
-  .r button:hover {
+  .lnk {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lnk:hover {
     color: var(--granite);
   }
   .ic {
     display: grid;
-    padding: 3px;
-    border-radius: 6px;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
     color: var(--ink2);
   }
   .ic:hover {
@@ -233,8 +243,10 @@
     background: none;
   }
   h3 {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 22px;
+    font-weight: 850;
+    font-stretch: 80%;
+    letter-spacing: -0.02em;
   }
   p {
     color: var(--ink2);
@@ -247,6 +259,26 @@
     gap: 8px;
     margin-top: 4px;
   }
+  .pill {
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill.ink {
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
+  .pill.ink:hover {
+    opacity: 0.88;
+  }
+  .pill.ghost {
+    color: var(--ink2);
+  }
+  .pill.ghost:hover {
+    background: var(--mist2);
+  }
   .list {
     max-height: 190px;
     overflow-y: auto;
@@ -254,10 +286,10 @@
   }
   .qr {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1.3fr) minmax(60px, 1.4fr) 84px 110px 54px;
+    grid-template-columns: 22px minmax(0, 1.3fr) minmax(60px, 1.4fr) 84px 110px 62px;
     align-items: center;
     gap: 12px;
-    padding: 8px 14px;
+    padding: 8px 18px 8px 20px;
     font-size: 12.5px;
   }
   .qr + .qr {
@@ -270,7 +302,7 @@
     min-width: 0;
   }
   .nm b {
-    font-weight: 500;
+    font-weight: 700;
     display: block;
     white-space: nowrap;
     overflow: hidden;
@@ -288,20 +320,24 @@
     color: var(--danger);
   }
   .nm small.warn {
-    color: var(--amber);
+    color: var(--amber-ink);
   }
   .track {
-    height: 5px;
-    border-radius: 99px;
+    height: 6px;
+    border-radius: 999px;
     background: var(--mist2);
     overflow: hidden;
   }
   .track i {
     display: block;
     height: 100%;
-    background: var(--pine);
-    border-radius: 99px;
+    background: var(--inverse);
+    border-radius: 999px;
     transition: width 0.15s linear;
+  }
+  /* Going up to the server is the accent; coming down is ink. */
+  .track i.up {
+    background: var(--accent);
   }
   .track i.dim {
     opacity: 0.35;
@@ -326,11 +362,16 @@
   }
   @container queue (max-width: 620px) {
     .qr {
-      grid-template-columns: 22px minmax(0, 1fr) 70px 54px;
+      grid-template-columns: 22px minmax(0, 1fr) 70px 62px;
     }
     .track,
     .num {
       display: none;
+    }
+  }
+  @container main (max-width: 760px) {
+    .q {
+      margin: 0 12px 12px;
     }
   }
 </style>
