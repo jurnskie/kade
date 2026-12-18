@@ -2,7 +2,7 @@
   import { onMount, tick } from "svelte";
   import { open as pickFolder } from "@tauri-apps/plugin-dialog";
   import { listen } from "@tauri-apps/api/event";
-  import { Check, CloudCheck, FolderSync, GitMerge, Import, X } from "@lucide/svelte";
+  import { Check, CloudCheck, FolderSync, GitMerge, Import } from "@lucide/svelte";
   import { i18n, t, tn, type LangChoice } from "$lib/i18n.svelte";
   import { modalOpen } from "$lib/modals";
   import { PALETTES, theme, type ThemeChoice } from "$lib/theme.svelte";
@@ -234,7 +234,6 @@
 <div class="page" role="region" aria-labelledby="set-title">
   <header>
     <h1 id="set-title">{t("Settings")}</h1>
-    <button class="btn close" onclick={onclose} title={t("Close")} aria-label={t("Close")}><X size={16} /></button>
   </header>
 
   <div class="body" bind:this={scroller} onscroll={track} onscrollend={() => (clearTimeout(jumpTimer), (jumping = false))}>
@@ -265,7 +264,7 @@
                   <input type="radio" name="palette" checked={on} onchange={() => theme.setPalette(p.id)} />
                   <!-- Painted by the palette's own tokens, in the scheme that's active now. -->
                   <span class="mini" data-palette={p.id} data-scheme={theme.scheme} aria-hidden="true">
-                    <span class="m-rail"><i></i><i></i><i></i></span>
+                    <span class="m-bar"><i class="dot"></i><i class="tab"></i><i class="tab"></i></span>
                     <span class="m-pane">
                       <i class="bar"></i><i class="bar short"></i>
                       <i class="pill"></i>
@@ -344,7 +343,7 @@
         <div class="group">
           <div class="row">
             {#if status?.sync_dir}
-              <CloudCheck size={18} color="var(--pine)" />
+              <CloudCheck size={18} color="var(--online)" />
               <div class="what"><b>{t("Synced")}</b><small class="mono path">{status.data_file}</small></div>
             {:else}
               <FolderSync size={18} color="var(--lichen)" />
@@ -357,7 +356,7 @@
             </div>
           {/if}
           <div class="row actions">
-            <button class="btn pri" disabled={busy} onclick={choose}>
+            <button class="btn ink" disabled={busy} onclick={choose}>
               {status?.sync_dir ? t("Choose another folder…") : t("Choose folder…")}
             </button>
             {#if status?.sync_dir}
@@ -453,7 +452,7 @@
               {#if update?.newer && update.install.kind === "other"}<small>{update.install.reason}</small>{/if}
             </div>
             {#if update?.newer && update.install.kind !== "other"}
-              <button class="btn pri" disabled={installing != null} onclick={installUpdate}>
+              <button class="btn ink" disabled={installing != null} onclick={installUpdate}>
                 {installing ?? t("Update to {v} and restart", { v: update.latest ?? "" })}
               </button>
             {:else}
@@ -473,32 +472,31 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    background: var(--snow);
+    background: var(--ground);
   }
   header {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 22px 28px 14px;
-    border-bottom: 1px solid var(--mist);
+    padding: 26px 28px 18px;
+    flex: none;
   }
   h1 {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-  .close {
-    margin-left: auto;
-    padding: 6px;
+    font-size: 64px;
+    font-weight: 850;
+    font-stretch: 80%;
+    letter-spacing: -0.035em;
+    line-height: 0.92;
+    padding-bottom: 4px;
   }
   .body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     display: grid;
-    grid-template-columns: 180px minmax(0, 660px);
-    gap: 40px;
-    padding: 24px 28px 64px;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 24px;
+    padding: 6px 28px 40px;
   }
   nav {
     position: sticky;
@@ -506,66 +504,75 @@
     align-self: start;
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
   }
   nav button {
     text-align: left;
-    padding: 6px 10px;
-    border-radius: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-weight: 700;
     color: var(--ink2);
-    border-left: 2px solid transparent;
   }
-  nav button:hover {
+  nav button:hover:not(.on) {
     background: var(--mist2);
+    color: var(--granite);
   }
   nav button.on {
-    color: var(--granite);
-    font-weight: 600;
-    background: var(--pine-t);
-    border-left-color: var(--pine);
-    border-radius: 0 7px 7px 0;
+    background: var(--inverse);
+    color: var(--on-inverse);
   }
   .content {
     display: flex;
     flex-direction: column;
-    gap: 36px;
+    gap: 16px;
   }
+  /* A section is a card; its title sits above a hairline, its rows below. */
   section {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    background: var(--paper);
+    border-radius: 24px;
+    overflow: hidden;
     scroll-margin-top: 4px;
   }
   h2 {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: 26px;
+    font-weight: 850;
+    font-stretch: 80%;
+    letter-spacing: -0.02em;
+    padding: 20px 24px 14px;
+    border-bottom: 1px solid var(--mist2);
   }
   h3 {
-    font-size: 13px;
-    font-weight: 600;
-    margin-top: 14px;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 18px 24px 0;
+    border-top: 1px solid var(--mist2);
   }
   .intro {
-    color: var(--ink2);
+    color: var(--lichen);
     line-height: 1.5;
-    font-size: 12.5px;
-    max-width: 62ch;
+    font-size: 13px;
+    max-width: 78ch;
+    padding: 2px 24px 12px;
+  }
+  h3 + .intro {
+    padding-top: 4px;
+  }
+  h2 + .intro {
+    padding-top: 14px;
   }
   .group {
     display: flex;
     flex-direction: column;
-    background: var(--paper);
-    border: 1px solid var(--mist);
-    border-radius: 10px;
-    overflow: hidden;
   }
   .row {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 12px 14px;
-    min-height: 52px;
+    gap: 16px;
+    padding: 16px 24px;
+    min-height: 56px;
   }
   .row + .row {
     border-top: 1px solid var(--mist2);
@@ -576,21 +583,22 @@
   }
   .what b {
     display: block;
-    font-weight: 600;
+    font-weight: 700;
   }
   .what small,
   .stack small {
     display: block;
     margin-top: 2px;
-    font-size: 12px;
+    font-size: 12.5px;
     line-height: 1.45;
-    color: var(--lichen);
+    color: var(--ink2);
+    max-width: 78ch;
   }
   .path {
     word-break: break-all;
   }
   .fresh {
-    background: var(--pine-t);
+    background: var(--mist2);
   }
 
   /* Editor choice: a whole row is the radio. */
@@ -599,48 +607,53 @@
     cursor: pointer;
   }
   .pick input[type="radio"] {
-    accent-color: var(--pine);
+    accent-color: var(--inverse);
     margin-top: 3px;
   }
   .pick.on {
-    background: var(--pine-t);
+    background: var(--mist2);
   }
   .custom {
     width: 100%;
     margin: 6px 0 2px;
-    height: 32px;
-    border: 1px solid var(--mist);
-    border-radius: 8px;
-    padding: 0 10px;
+    height: 36px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0 16px;
     font-size: 12.5px;
     outline: 0;
     background: var(--paper);
   }
   .custom:focus {
-    border-color: var(--pine);
-    box-shadow: 0 0 0 3px var(--pine-t);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-t);
   }
 
   .seg {
     display: inline-flex;
     flex-shrink: 0;
-    padding: 2px;
-    border-radius: 8px;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
     background: var(--mist2);
-    border: 1px solid var(--mist);
   }
   .seg label {
     position: relative;
-    padding: 4px 11px;
-    border-radius: 6px;
-    font-size: 12.5px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-weight: 700;
     color: var(--ink2);
     cursor: pointer;
+  }
+  .seg label:hover:not(.on) {
+    color: var(--granite);
   }
   .seg label.on {
     background: var(--paper);
     color: var(--granite);
-    font-weight: 600;
     box-shadow: var(--shadow-sm);
   }
   .seg input {
@@ -649,7 +662,7 @@
     pointer-events: none;
   }
   .seg label:has(input:focus-visible) {
-    outline: 2px solid var(--pine);
+    outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
 
@@ -657,28 +670,28 @@
   .row.palette {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 12px;
   }
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
   }
   .card {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    padding: 6px 6px 8px;
-    border: 2px solid transparent;
-    border-radius: 10px;
+    gap: 8px;
+    padding: 8px 8px 10px;
+    border: 2px solid var(--mist);
+    border-radius: 20px;
     cursor: pointer;
   }
   .card:hover {
     background: var(--mist2);
   }
   .card.on {
-    border-color: var(--pine);
+    border-color: var(--inverse);
   }
   .card input {
     position: absolute;
@@ -686,49 +699,56 @@
     pointer-events: none;
   }
   .card:has(input:focus-visible) {
-    outline: 2px solid var(--pine);
-    outline-offset: 1px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .name {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    padding: 0 2px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--granite);
   }
+  /* A tiny screen painted by the palette's own tokens: ground, top bar pills, a card. */
   .mini {
-    display: flex;
-    height: 68px;
-    border-radius: 6px;
-    overflow: hidden;
-    background: var(--snow);
-    border: 1px solid var(--mist);
-  }
-  .m-rail {
-    flex: none;
-    width: 28%;
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding: 8px 6px;
-    background: var(--rail);
-    border-right: 1px solid var(--mist);
+    height: 76px;
+    padding: 6px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--ground);
   }
-  .m-rail i {
-    height: 3px;
-    border-radius: 2px;
-    background: var(--mist);
+  .m-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
+  .m-bar i {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--paper);
+  }
+  .m-bar .dot {
+    width: 6px;
+    background: var(--inverse);
+  }
+  .m-bar .tab {
+    width: 18px;
   }
   .m-pane {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    margin: 6px;
+    gap: 4px;
     padding: 6px;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper);
+    min-height: 0;
   }
   .m-pane i {
     display: block;
@@ -745,52 +765,80 @@
     width: 36%;
     height: 8px;
     background: var(--accent);
-    border-radius: 4px;
+    border-radius: 999px;
   }
   .m-pane .sel {
     height: 8px;
     margin-top: auto;
-    border-radius: 3px;
-    background: var(--accent-t);
+    border-radius: 999px;
+    background: var(--inverse);
   }
 
   .switch {
     flex-shrink: 0;
-    width: 36px;
-    height: 20px;
+    width: 40px;
+    height: 24px;
     border-radius: 999px;
-    background: var(--control);
+    background: var(--mist);
     position: relative;
     transition: background 0.15s;
   }
   .switch i {
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: var(--paper);
     box-shadow: var(--shadow-sm);
     transition: transform 0.15s;
   }
   .switch.on {
-    background: var(--pine);
+    background: var(--inverse);
   }
   .switch.on i {
     transform: translateX(16px);
+    background: var(--on-inverse);
   }
   .switch:focus-visible {
-    outline: 2px solid var(--pine);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
   select {
     flex-shrink: 0;
-    border: 1px solid var(--mist);
-    border-radius: 6px;
-    padding: 4px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    height: 36px;
+    padding: 0 14px;
     background: var(--paper);
+    font-weight: 700;
+  }
+  .btn {
+    border-radius: 999px;
+    padding: 0 18px;
+    height: 36px;
+    font-weight: 700;
+    border-color: var(--line-strong);
+  }
+  .btn.ink {
+    background: var(--inverse);
+    border-color: var(--inverse);
+    color: var(--on-inverse);
+  }
+  .btn.ink:hover {
+    background: var(--inverse);
+    opacity: 0.88;
+  }
+  .btn.ink:disabled {
+    background: var(--mist2);
+    border-color: var(--mist2);
+    color: var(--faint);
+    opacity: 1;
+  }
+  .btn.ghost {
+    border-color: transparent;
   }
   .note {
     gap: 8px;
@@ -802,10 +850,9 @@
     color: var(--danger);
   }
   .content > .note.err {
-    padding: 10px 12px;
-    border: 1px solid var(--danger-line);
+    padding: 10px 16px;
     background: var(--danger-t);
-    border-radius: 8px;
+    border-radius: 999px;
   }
   .actions {
     flex-wrap: wrap;
@@ -820,10 +867,9 @@
     flex: 1;
     min-width: 0;
     font-size: 11.5px;
-    background: var(--snow);
-    border: 1px solid var(--mist);
-    border-radius: 6px;
-    padding: 4px 8px;
+    background: var(--mist2);
+    border-radius: 12px;
+    padding: 6px 12px;
   }
   .kv code {
     overflow: hidden;
@@ -845,19 +891,20 @@
     word-break: normal;
     overflow-wrap: normal;
     overflow-x: auto;
-    padding: 6px 8px;
+    padding: 8px 12px;
   }
   .btn.sm {
-    padding: 4px 9px;
+    padding: 0 14px;
+    height: 30px;
     font-size: 12px;
   }
 
-  /* Narrow windows: the index moves above the content as a row of chips. */
-  @container settings (max-width: 700px) {
+  /* Narrow windows: the index moves above the content as a row of pills. */
+  @container settings (max-width: 800px) {
     .body {
       grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
-      padding: 16px 16px 48px;
+      gap: 14px;
+      padding: 4px 12px 40px;
     }
     nav {
       flex-direction: row;
@@ -865,16 +912,21 @@
       gap: 4px;
       position: static;
     }
-    nav button,
-    nav button.on {
-      border-left: 0;
-      border-radius: 7px;
+    h1 {
+      font-size: 36px;
     }
     header {
-      padding: 16px;
+      padding: 18px 12px 12px;
     }
     .row {
       flex-wrap: wrap;
+      padding: 14px 16px;
+    }
+    h2,
+    h3,
+    .intro {
+      padding-left: 16px;
+      padding-right: 16px;
     }
   }
 
