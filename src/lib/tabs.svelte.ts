@@ -1,9 +1,9 @@
 import { SvelteSet } from "svelte/reactivity";
-import { api, errorMessage, type AppError, type ConflictPolicy, type Direction, type ServerProfile } from "./api";
+import { api, errorMessage, type AppError, type ConflictPolicy, type Direction, type ServerProfile, type Side } from "./api";
 import { edits } from "./edits.svelte";
 import { store } from "./store.svelte";
 import { t } from "./i18n.svelte";
-import { showError } from "./toasts.svelte";
+import { showError, toasts } from "./toasts.svelte";
 
 export interface Tab {
   sessionId: string;
@@ -20,6 +20,8 @@ export interface Tab {
   terminalStarted: boolean;
   localRefresh: number;
   remoteRefresh: number;
+  /** A remembered folder being tried for the first time, with the folder to use if it fails. */
+  restoring: { local?: { tried: string; fallback: string }; remote?: { tried: string; fallback: string } };
 }
 
 /** A connection that needs the user first: an unknown host key, or a password. */
@@ -79,21 +81,98 @@ class Tabs {
     tab.view = view;
   }
 
-  private expandHome(p: string | null): string {
+  /** Remembered paths not yet written: server id → sides that changed. */
+  private pendingFolders = new Map<string, { local?: string; remote?: string }>();
+  /** What the store last saw per tab, so only real changes are written. */
+  private seenFolders = new Map<string, { local: string; remote: string }>();
+  private folderTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    // One watcher for every tab: paths changing schedule a single debounced write.
+    $effect.root(() => {
+      $effect(() => {
+        for (const tab of this.list) this.noteFolders(tab, tab.localPath, tab.remotePath);
+      });
+    });
+  }
+
+  private noteFolders(tab: Tab, local: string, remote: string) {
+    const id = tab.server.id;
+    const seen = this.seenFolders.get(tab.sessionId);
+    this.seenFolders.set(tab.sessionId, { local, remote });
+    if (!seen) return;
+    const change: { local?: string; remote?: string } = this.pendingFolders.get(id) ?? {};
+    if (seen.local !== local) {
+      change.local = local;
+      if (tab.restoring.local && tab.restoring.local.tried !== local) delete tab.restoring.local;
+    }
+    if (seen.remote !== remote) {
+      change.remote = remote;
+      if (tab.restoring.remote && tab.restoring.remote.tried !== remote) delete tab.restoring.remote;
+    }
+    if (change.local === undefined && change.remote === undefined) return;
+    this.pendingFolders.set(id, change);
+    clearTimeout(this.folderTimer);
+    this.folderTimer = setTimeout(() => this.flushFolders(), 600);
+  }
+
+  private flushFolders() {
+    const pending = [...this.pendingFolders];
+    this.pendingFolders.clear();
+    for (const [id, c] of pending) api.rememberFolders(id, c.local ?? null, c.remote ?? null).catch(() => {});
+  }
+
+  /**
+   * A pane's listing failed. When that was a remembered folder on its first try,
+   * go to the linked folder / home instead; the new path is remembered in its place.
+   */
+  listingFailed(tab: Tab, side: Side, path: string) {
+    const r = tab.restoring[side];
+    if (!r || r.tried !== path) return;
+    delete tab.restoring[side];
+    if (side === "local") tab.localPath = r.fallback;
+    else tab.remotePath = r.fallback;
+  }
+
+  /** `~` in a linked folder stands for this computer's home. */
+  expandHome(p: string | null): string {
     if (!p) return this.localHome;
     return p.startsWith("~") ? this.localHome + p.slice(1) : p;
   }
+
+  /** The inverse: a path under home written with `~`, as the connection form shows it. */
+  collapseHome(p: string): string {
+    const h = this.localHome;
+    if (h && p === h) return "~";
+    return h && p.startsWith(h + "/") ? "~" + p.slice(h.length) : p;
+  }
+
+  /** Point the connection's linked folder at the tab's current local folder. */
+  linkLocalFolder = async (tab: Tab) => {
+    const folder = tab.localPath;
+    const saved = await this.saveServer({ ...tab.server, local_path: this.collapseHome(folder) });
+    toasts.showNotice(t("Linked {folder} to {name}", { folder: this.collapseHome(folder), name: saved.name }));
+  };
 
   async connect(server: ServerProfile, password?: string, acceptFingerprint?: string) {
     this.connecting.add(server.id);
     try {
       const c = await api.connect(server.id, password, acceptFingerprint);
+      // Last visited folder first, then the linked/start folder, then home; a
+      // folder that no longer lists falls back (see listingFailed).
+      const last = await api.lastFolders(server.id).catch(() => ({ local: null, remote: null }));
+      const localStart = this.expandHome(server.local_path);
+      const remoteStart = c.home;
+      const restoring: Tab["restoring"] = {};
+      if (last.local && last.local !== localStart) restoring.local = { tried: last.local, fallback: localStart };
+      if (last.remote && last.remote !== remoteStart) restoring.remote = { tried: last.remote, fallback: remoteStart };
       this.list.push({
         sessionId: c.session_id,
         server,
         authLabel: c.auth_label,
-        remotePath: c.home,
-        localPath: this.expandHome(server.local_path),
+        remotePath: last.remote ?? remoteStart,
+        localPath: last.local ?? localStart,
+        restoring,
         hasFiles: c.has_files,
         hasTerminal: c.has_terminal,
         view: c.has_terminal && (server.protocol === "ssh" || !c.has_files) ? "terminal" : "files",
@@ -139,6 +218,7 @@ class Tabs {
   async close(tab: Tab) {
     const i = this.list.indexOf(tab);
     this.list.splice(i, 1);
+    this.seenFolders.delete(tab.sessionId);
     if (this.activeId === tab.sessionId) this.activeId = this.list[Math.max(0, i - 1)]?.sessionId ?? null;
     edits.dropSession(tab.sessionId);
     await api.disconnect(tab.sessionId).catch(showError);

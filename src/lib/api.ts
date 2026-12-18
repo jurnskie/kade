@@ -371,9 +371,18 @@ export function remoteOps(sessionId: string): FileOps {
   };
 }
 
+/** The folders a connection was last used in; per machine, not synced. */
+export interface LastFolders {
+  local: string | null;
+  remote: string | null;
+}
+
 export const api = {
   listServers: () => invoke<ServerProfile[]>("list_servers"),
   saveServer: (profile: ServerProfile) => invoke<ServerProfile>("save_server", { profile }),
+  lastFolders: (id: string) => invoke<LastFolders>("last_folders", { id }),
+  rememberFolders: (id: string, local: string | null, remote: string | null) =>
+    invoke<void>("remember_folders", { id, local, remote }),
   importDetect: () => invoke<ImportFound[]>("import_detect"),
   importPreview: (source: ImportSource, path: string) => invoke<ImportPreview>("import_preview", { source, path }),
   importApply: (profiles: ServerProfile[], workspace: string) => invoke<number>("import_apply", { profiles, workspace }),

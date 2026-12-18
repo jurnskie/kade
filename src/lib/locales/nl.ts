@@ -188,6 +188,8 @@ const nl: Record<string, string> = {
   "Language of the app": "Taal van de app",
   "Later": "Later",
   "Link a local folder": "Lokale map koppelen",
+  "Link this folder": "Deze map koppelen",
+  "Linked {folder} to {name}": "{folder} gekoppeld aan {name}",
   "Local": "Lokaal",
   "Log in with": "Inloggen met",
   "Login failed: {m}": "Inloggen mislukt: {m}",

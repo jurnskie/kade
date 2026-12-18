@@ -15,6 +15,8 @@
 
   let { tab = $bindable(), onrestore }: { tab: Tab; onrestore: (backupId: string) => void } = $props();
 
+  /** The local folder is the connection's linked folder (or a start in home that needs no linking). */
+  const linked = $derived(tab.localPath === tabs.expandHome(tab.server.local_path));
   const visible = $derived(tab.sessionId === tabs.activeId);
 
   // Whether rsync works for this connection; asked once, the first time a context menu opens.
@@ -76,6 +78,9 @@
         onmenuopen={checkSupport}
         ondeleted={(tx) => toasts.offerUndo(tx, null)}
         onopenfile={(entry) => openFile("local", entry)}
+        onloaderror={(p) => tabs.listingFailed(tab, "local", p)}
+        linkLabel={linked ? "" : t("Link this folder")}
+        onlink={() => tabs.linkLocalFolder(tab).catch(showError)}
       />
       <FilePane
         side="remote"
@@ -89,6 +94,7 @@
         onmenuopen={checkSupport}
         ondeleted={(tx) => toasts.offerUndo(tx, tab.sessionId)}
         onopenfile={(entry) => openFile("remote", entry)}
+        onloaderror={(p) => tabs.listingFailed(tab, "remote", p)}
         label={tab.server.name}
         showHiddenDefault={store.settings.show_hidden}
         icon={Server}

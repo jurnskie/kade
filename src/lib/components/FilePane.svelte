@@ -58,6 +58,9 @@
     onmenuopen,
     ondeleted,
     onopenfile,
+    onloaderror,
+    linkLabel = "",
+    onlink,
   }: {
     label: string;
     icon: Component<{ size?: number; color?: string }>;
@@ -88,6 +91,11 @@
     ondeleted?: (tx: Transaction) => void;
     /** Open a file in the user's editor (remote files are synced back on save). */
     onopenfile?: (entry: Entry) => void;
+    /** A listing of `path` failed. */
+    onloaderror?: (path: string) => void;
+    /** "Link this folder"; empty hides the button. */
+    linkLabel?: string;
+    onlink?: () => void;
   } = $props();
 
   let entries = $state<Entry[]>([]);
@@ -204,6 +212,7 @@
         if (cancelled) return;
         loadedPath = p;
         error = errorMessage(e);
+        onloaderror?.(p);
       })
       .finally(() => !cancelled && (loading = false));
     return () => (cancelled = true);
@@ -436,6 +445,7 @@
       {/each}
     </nav>
     <div class="tools">
+      {#if linkLabel && onlink}<button class="link" onclick={onlink}>{linkLabel}</button>{/if}
       <button title={t("Back")} onclick={back}><ArrowLeft size={15} /></button>
       <button title={t("Up one folder")} onclick={() => go(parentPath(path))}><ArrowUp size={15} /></button>
       <button title={t("Refresh")} onclick={() => reloadTick++}><RefreshCw size={15} /></button>
@@ -821,6 +831,11 @@
     padding: 5px;
     border-radius: 6px;
     display: grid;
+  }
+  .tools button.link {
+    font-size: 12px;
+    white-space: nowrap;
+    align-items: center;
   }
   .tools button:hover {
     background: var(--mist2);
