@@ -344,3 +344,20 @@ Risks:
 7. Disabled and states: disabled primary and secondary buttons look disabled (not just lighter); danger button, warning banners and error text in Duin remain distinct from the terracotta accent.
 8. Picker: arrow keys move and select within the radiogroup, Tab enters and leaves once, selected card shows a check and ring, screen reader reads "Colour theme, radio group, Haven, 2 of 4"; works at the Settings page's narrowest width (cards wrap).
 9. Automated: re-run the contrast script against `themes.css` values (parse the file) as a unit test so future token edits cannot regress AA; assert every palette defines the same set of custom properties.
+
+## 8. Ground token (redesign C)
+
+Redesign C puts white cards on a ground colour. `--snow` is only 1.08 to 1.11 from `--paper`, so cards would not read. `--ground` is a slightly darker app background per palette and scheme; cards stay on `--paper`. `--snow` keeps its current uses.
+
+| Palette | Ground | paper / ground | ink / ground | ink2 / ground | lichen / ground |
+|---|---|---|---|---|---|
+| Pine light | #f0f3ee | 1.12 | 14.2 | 7.2 | 4.5 |
+| Pine dark | #0f1311 | 1.13 | 15.4 | 9.5 | 5.8 |
+| Haven light | #ecf0f5 | 1.14 | 14.2 | 7.0 | 4.5 |
+| Haven dark | #0b1016 | 1.16 | 15.8 | 9.9 | 6.5 |
+| Duin light | #f0eae0 | 1.18 | 13.0 | 6.7 | 4.6 |
+| Duin dark | #14110e | 1.14 | 15.5 | 9.3 | 6.1 |
+| Schemer light | #edeaf2 | 1.19 | 13.8 | 7.3 | 4.7 |
+| Schemer dark | #110e16 | 1.12 | 15.5 | 9.4 | 6.2 |
+
+Card against ground is a soft edge, not a 3:1 UI edge; no information depends on it alone (cards also carry content and a shadow). All text pairs meet 4.5 (Pine light lichen is 4.53, Haven light 4.51).

@@ -84,6 +84,7 @@
 :root,
 [data-palette="pine"] {
   --snow: #f6f7f4;
+  --ground: #f0f3ee;
   --paper: #ffffff;
   --rail: #eef1ec;
   --granite: #1e2321;
@@ -129,6 +130,7 @@
 }
 [data-palette="pine"][data-scheme="dark"] {
   --snow: #141816;
+  --ground: #0f1311;
   --paper: #1b201e;
   --rail: #171b19;
   --granite: #e6eae7;
@@ -151,6 +153,7 @@
 /* Haven — steel blue and slate */
 [data-palette="haven"] {
   --snow: #f3f6f9;
+  --ground: #ecf0f5;
   --paper: #ffffff;
   --rail: #e9eef3;
   --granite: #17212b;
@@ -196,6 +199,7 @@
 }
 [data-palette="haven"][data-scheme="dark"] {
   --snow: #10161d;
+  --ground: #0b1016;
   --paper: #18202a;
   --rail: #131a22;
   --granite: #e4eaf1;
@@ -218,6 +222,7 @@
 /* Duin — warm sand, clay accent */
 [data-palette="duin"] {
   --snow: #f7f3ec;
+  --ground: #f0eae0;
   --paper: #fffdf9;
   --rail: #efe9de;
   --granite: #2a231c;
@@ -268,6 +273,7 @@
 }
 [data-palette="duin"][data-scheme="dark"] {
   --snow: #1a1613;
+  --ground: #14110e;
   --paper: #231e1a;
   --rail: #1e1a16;
   --granite: #efe8de;
@@ -295,6 +301,7 @@
 /* Schemer — muted dusk violet */
 [data-palette="schemer"] {
   --snow: #f5f3f7;
+  --ground: #edeaf2;
   --paper: #ffffff;
   --rail: #ece9f1;
   --granite: #211d2b;
@@ -340,6 +347,7 @@
 }
 [data-palette="schemer"][data-scheme="dark"] {
   --snow: #16131c;
+  --ground: #110e16;
   --paper: #1e1a26;
   --rail: #191620;
   --granite: #e9e6ef;
