@@ -3,7 +3,7 @@
 @import "./themes.css";
 
 :root {
-  --sans: "Instrument Sans", system-ui, sans-serif;
+  --sans: "Archivo Variable", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
