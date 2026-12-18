@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { Anchor, Plus, TriangleAlert } from "@lucide/svelte";
+  import { onMount, untrack } from "svelte";
+  import { TriangleAlert } from "@lucide/svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { listen } from "@tauri-apps/api/event";
   import { api, type ServerProfile, type Workspace } from "$lib/api";
-  import Sidebar from "$lib/components/Sidebar.svelte";
-  import TabBar from "$lib/components/TabBar.svelte";
-  import TabToolbar from "$lib/components/TabToolbar.svelte";
+  import TopBar from "$lib/components/TopBar.svelte";
+  import ServerBrowser from "$lib/components/ServerBrowser.svelte";
+  import ConnectionHeader from "$lib/components/ConnectionHeader.svelte";
   import TabView from "$lib/components/TabView.svelte";
   import ConnectDialog from "$lib/components/ConnectDialog.svelte";
   import SettingsPage from "$lib/components/SettingsPage.svelte";
@@ -20,6 +20,7 @@
   import Toasts from "$lib/components/Toasts.svelte";
   import DragGhost from "$lib/components/DragGhost.svelte";
   import { workspaceIdOf } from "$lib/workspaces";
+  import { SERVERS, type Screen } from "$lib/screen";
   import { i18n, syncBackendLanguage, t, tn } from "$lib/i18n.svelte";
   import { edits } from "$lib/edits.svelte";
   import { transfers } from "$lib/transfers.svelte";
@@ -29,7 +30,7 @@
   import { tabs } from "$lib/tabs.svelte";
   import { showError, toasts } from "$lib/toasts.svelte";
 
-  let dialog = $state<{ initial: ServerProfile | null; key: number } | null>(null);
+  let dialog = $state<{ initial: ServerProfile | null; group?: string; key: number } | null>(null);
   let wsDialog = $state<{ initial: Workspace | null; key: number } | null>(null);
   /** The settings page, open on a section (null: the top). */
   let settings = $state<{ section: string | null } | null>(null);
@@ -39,27 +40,41 @@
   /** The connection waiting for the user to confirm its deletion. */
   let deleting = $state<ServerProfile | null>(null);
 
-  const newConnection = () => (dialog = { initial: null, key: Date.now() });
+  /** What the main area shows. The settings page is an overlay on top of it. */
+  let screen = $state<Screen>(SERVERS);
 
-  // Opening or switching to a connection brings its tab back into view,
-  // unless it is only a background connection that has just finished.
+  const newConnection = (group?: string) => (dialog = { initial: null, group, key: Date.now() });
+
+  const showServers = () => {
+    settings = null;
+    screen = SERVERS;
+  };
+  const showTab = (sessionId: string) => {
+    settings = null;
+    tabs.activeId = sessionId;
+    screen = { kind: "tab", sessionId };
+  };
+  /** Open a connection: its tab when it has one, otherwise connect (the tab shows once it is up). */
+  const openServer = (s: ServerProfile) => {
+    settings = null;
+    tabs.open(s);
+    const tab = tabs.list.find((t) => t.server.id === s.id);
+    if (tab) screen = { kind: "tab", sessionId: tab.sessionId };
+  };
+
+  // Follow the tabs: a finished connection or a closed tab changes the active one.
+  // A connection that finishes brings its tab up, leaving an open settings page alone.
+  // Closing a tab while the server browser is showing keeps the browser.
   $effect(() => {
-    if (tabs.activeId && !tabs.takeConnectActivation()) settings = null;
+    const id = tabs.activeId;
+    const byConnect = tabs.takeConnectActivation();
+    const onTab = untrack(() => screen.kind === "tab");
+    if (!id) screen = SERVERS;
+    else if (byConnect || onTab) screen = { kind: "tab", sessionId: id };
   });
 
-  // Fold the sidebar into an icon rail on narrow windows (half-screen tiling);
-  // only react when crossing the threshold so a manual toggle sticks.
-  const NARROW = 1000;
-  let innerWidth = $state(window.innerWidth);
-  let collapsed = $state(window.innerWidth < NARROW);
-  let wasNarrow = window.innerWidth < NARROW;
-  $effect(() => {
-    const narrow = innerWidth < NARROW;
-    if (narrow !== wasNarrow) {
-      wasNarrow = narrow;
-      collapsed = narrow;
-    }
-  });
+  /** The tab on screen, if any. */
+  const shownTab = $derived(screen.kind === "tab" ? (tabs.find(screen.sessionId) ?? null) : null);
 
   // Keep <html lang> in step with the chosen language (screen readers, hyphenation).
   $effect(() => {
@@ -75,7 +90,7 @@
       listen<string>("mcp-open", async ({ payload: id }) => {
         await store.reload().catch(showError);
         const server = store.servers.find((s) => s.id === id);
-        if (server) tabs.open(server);
+        if (server) openServer(server);
       }),
       getCurrentWebview().onDragDropEvent((e) => {
         if (e.payload.type !== "drop") return;
@@ -215,58 +230,54 @@
       return;
     }
     // Ctrl+` toggles between files and terminal, like most editors.
-    const active = tabs.active;
-    if (active && e.ctrlKey && e.key === "`" && !modalOpen()) {
+    const active = shownTab;
+    if (active && !settings && e.ctrlKey && e.key === "`" && !modalOpen()) {
       e.preventDefault();
       tabs.setView(active, active.view === "files" ? "terminal" : "files");
     }
   }
 </script>
 
-<svelte:window onkeydown={onKey} bind:innerWidth />
+<svelte:window onkeydown={onKey} />
 
-<div class="win" class:folded={collapsed}>
-  <Sidebar
-    workspaces={store.workspaces}
-    activeWorkspace={store.activeWorkspace}
-    counts={store.counts}
-    onswitch={(id) => store.switchWorkspace(id)}
-    onmanage={(ws) => (wsDialog = { initial: ws, key: Date.now() })}
-    bind:collapsed
-    onsettings={() => (settings = settings ? null : { section: null })}
-    onimport={() => (importOpen = true)}
-    recent={store.recent}
+<div class="win">
+  <TopBar
+    {screen}
+    settingsOpen={!!settings}
+    onservers={showServers}
+    onselect={showTab}
     onsearch={() => (switcherOpen = true)}
     onbackups={() => (backupsOpen = true)}
-    servers={store.visibleServers}
-    connected={tabs.connectedIds}
-    activeId={tabs.active?.server.id ?? null}
-    connecting={tabs.connecting}
-    onopen={(s) => ((settings = null), tabs.open(s))}
-    onnew={newConnection}
-    onedit={(s) => (dialog = { initial: s, key: Date.now() })}
+    onsettings={() => (settings = settings ? null : { section: null })}
   />
 
   <main class="main">
-    <TabBar onnew={newConnection} />
+    <!-- Kept mounted while the server browser shows, so terminals and transfers carry on. -->
+    <div class="stage" class:hidden={!shownTab}>
+      {#if shownTab}
+        <ConnectionHeader tab={shownTab} />
+      {/if}
+      {#each tabs.list as tab, i (tab.sessionId)}
+        <TabView bind:tab={tabs.list[i]} onrestore={restoreBackup} />
+      {/each}
+    </div>
 
-    {#if tabs.active}
-      <TabToolbar tab={tabs.active} />
-    {/if}
-
-    {#each tabs.list as tab, i (tab.sessionId)}
-      <TabView bind:tab={tabs.list[i]} onrestore={restoreBackup} />
-    {/each}
-
-    {#if !tabs.active}
-      <div class="empty">
-        <div class="mark"><Anchor size={28} color="var(--pine)" /></div>
-        <h2>{t("Pick a server to connect to")}</h2>
-        <p>{t("Click a server in the sidebar, or add a new connection with 1Password or your SSH key.")}</p>
-        <button class="btn pri" onclick={newConnection}>
-          <Plus size={16} />{t("New connection")}
-        </button>
-      </div>
+    {#if screen.kind === "servers"}
+      <ServerBrowser
+        servers={store.visibleServers}
+        connected={tabs.connectedIds}
+        connecting={tabs.connecting}
+        recent={store.recent}
+        workspaces={store.workspaces}
+        activeWorkspace={store.activeWorkspace}
+        counts={store.counts}
+        onopen={openServer}
+        onnew={newConnection}
+        onedit={(s) => (dialog = { initial: s, key: Date.now() })}
+        onimport={() => (importOpen = true)}
+        onswitch={(id) => store.switchWorkspace(id)}
+        onmanage={(ws) => (wsDialog = { initial: ws, key: Date.now() })}
+      />
     {/if}
   </main>
 
@@ -286,6 +297,7 @@
   {#key dialog.key}
     <ConnectDialog
       initial={dialog.initial}
+      defaultGroup={dialog.group}
       groups={store.groups}
       workspaces={store.workspaces}
       defaultWorkspace={store.activeWorkspace}
@@ -327,10 +339,9 @@
     onopen={(s) => {
       // Opening something from another workspace switches to it.
       if (workspaceIdOf(s) !== store.activeWorkspace?.id) store.switchWorkspace(workspaceIdOf(s));
-      settings = null;
-      tabs.open(s);
+      openServer(s);
     }}
-    onnew={newConnection}
+    onnew={() => newConnection()}
     onclose={() => (switcherOpen = false)}
   />
 {/if}
@@ -392,10 +403,8 @@
   .win {
     height: 100vh;
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr);
-  }
-  .win.folded {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--ground);
   }
   .btn.del {
     background: var(--danger);
@@ -403,7 +412,7 @@
   }
   .main,
   .win > :global(.page) {
-    grid-area: 1 / 2;
+    grid-area: 2 / 1;
   }
   /* Settings share the main area's grid cell. Isolating the main area keeps the
      sticky headers and xterm layers inside it from painting over the page. */
@@ -419,33 +428,13 @@
     min-height: 0;
     container: main / inline-size;
   }
-  .empty {
+  .stage {
     flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    text-align: center;
-    padding: 40px;
+    min-height: 0;
   }
-  .empty .mark {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
-    background: var(--pine-t);
-    display: grid;
-    place-items: center;
-    margin-bottom: 6px;
-  }
-  .empty h2 {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-  .empty p {
-    color: var(--lichen);
-    max-width: 380px;
-    margin-bottom: 8px;
+  .stage.hidden {
+    display: none;
   }
 </style>

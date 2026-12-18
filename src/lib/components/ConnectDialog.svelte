@@ -11,6 +11,7 @@
 
   let {
     initial,
+    defaultGroup = "",
     groups,
     workspaces,
     defaultWorkspace,
@@ -19,6 +20,8 @@
     ondelete,
   }: {
     initial: ServerProfile | null;
+    /** Group a new connection starts in. */
+    defaultGroup?: string;
     groups: string[];
     workspaces: Workspace[];
     defaultWorkspace: Workspace | null;
@@ -36,7 +39,8 @@
   let host = $state(start?.host ?? "");
   let port = $state(start?.port ?? 22);
   let user = $state(start?.user ?? "");
-  let group = $state(start?.group ?? "");
+  // svelte-ignore state_referenced_locally
+  let group = $state(start?.group ?? defaultGroup);
   let remotePath = $state(start?.remote_path ?? "");
   let localPath = $state(start?.local_path ?? "");
   // svelte-ignore state_referenced_locally

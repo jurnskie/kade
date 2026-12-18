@@ -404,6 +404,19 @@ const nl: Record<string, string> = {
   "Sync this folder to server…": "Deze map naar de server synchroniseren…",
   "Sync this folder from server…": "Deze map vanaf de server synchroniseren…",
   "Restore files replaced or deleted by the sync": "Door de sync vervangen of verwijderde bestanden terugzetten",
+  "Servers": "Servers",
+  "Open in a tab": "Open in een tabblad",
+  "Add to {group}": "Toevoegen aan {group}",
+  "Find a server by name or host": "Zoek een server op naam of host",
+  "Search or open a connection": "Zoek of open een verbinding",
+  "Connecting…": "Verbinden…",
+  "{protocol} as {user}": "{protocol} als {user}",
+  "No connection matches “{query}”.": "Geen verbinding gevonden voor “{query}”.",
+  "{n} tunnel": "{n} tunnel",
+  "{n} tunnels": "{n} tunnels",
+  "No connections in this workspace yet.": "Nog geen verbindingen in deze workspace.",
+  "Close {name}": "{name} sluiten",
+  "Open connections": "Open verbindingen",
 };
 
 export default nl;
