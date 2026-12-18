@@ -6,6 +6,8 @@
   import OnePasswordIcon from "./OnePasswordIcon.svelte";
 
   let { tab, hero }: { tab: Tab; /** The main action of the current view, right of the title. */ hero?: Snippet } = $props();
+  /** A key file shows by its name; the full path stays in the tooltip. */
+  const shortAuth = $derived(tab.authLabel.replace(/\/(?:[^/]+\/)*([^/]+)$/, "$1"));
 </script>
 
 <div class="head">
@@ -13,10 +15,10 @@
     <h1 class="title" title={tab.server.name}>{tab.server.name}</h1>
     <div class="line">
       <span class="conn" title={tab.authLabel}><span class="dot"></span>{t("Connected")}</span>
-      <span class="meta">
-        {t("{protocol} as {user}", { protocol: tab.server.protocol.toUpperCase(), user: tab.server.user })}
+      <span class="meta" title={tab.authLabel}>
+        {t("{protocol} as {user}", { protocol: tab.server.protocol.toUpperCase(), user: tab.server.user })} ·
         {#if tab.authLabel.startsWith("1Password")}<OnePasswordIcon size={14} />{/if}
-        {tab.authLabel}
+        {shortAuth}
       </span>
       {#if tab.server.protocol === "ftp"}
         <span class="warn" title={t("Password and files travel over the network in plain text. Use FTPS if the server supports it.")}>
