@@ -145,7 +145,8 @@ pub fn delete(id: &str) -> AppResult<()> {
         data.servers.retain(|p| p.id != id);
         data.deleted.insert(id.to_string(), store::now_ms());
         Ok(())
-    })
+    })?;
+    store::forget_folders(id)
 }
 
 pub fn get(id: &str) -> AppResult<ServerProfile> {

@@ -66,6 +66,16 @@ fn save_server(profile: ServerProfile) -> AppResult<ServerProfile> {
 }
 
 #[tauri::command(async)]
+fn last_folders(id: String) -> AppResult<store::LastFolders> {
+    store::last_folders(&id)
+}
+
+#[tauri::command(async)]
+fn remember_folders(id: String, local: Option<String>, remote: Option<String>) -> AppResult<()> {
+    store::remember_folders(&id, local, remote)
+}
+
+#[tauri::command(async)]
 fn import_detect() -> Vec<importer::Found> {
     importer::detect()
 }
@@ -676,6 +686,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_servers,
             save_server,
+            last_folders,
+            remember_folders,
             delete_server,
             import_detect,
             import_preview,

@@ -153,6 +153,19 @@ pub struct LocalConfig {
     /// "en", "nl", or empty to follow the system language.
     #[serde(default)]
     pub language: String,
+    /// The folders each connection was last used in, by server id. Per machine:
+    /// local paths differ between computers, so this stays out of `kade.json`.
+    #[serde(default)]
+    pub last_folders: HashMap<String, LastFolders>,
+}
+
+/// Where a connection's panes were last: the local and the server folder.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct LastFolders {
+    #[serde(default)]
+    pub local: Option<String>,
+    #[serde(default)]
+    pub remote: Option<String>,
 }
 
 fn default_mcp_port() -> u16 {
@@ -220,6 +233,7 @@ impl Default for LocalConfig {
             mcp_port: default_mcp_port(),
             mcp_token: String::new(),
             language: String::new(),
+            last_folders: HashMap::new(),
         }
     }
 }
@@ -252,6 +266,41 @@ pub fn update_local<T>(f: impl FnOnce(&mut LocalConfig) -> T) -> AppResult<T> {
 
 pub fn set_editor(editor: &str) -> AppResult<()> {
     update_local(|cfg| cfg.editor = editor.trim().to_string())
+}
+
+pub fn last_folders(id: &str) -> AppResult<LastFolders> {
+    Ok(local_config()?.last_folders.get(id).cloned().unwrap_or_default())
+}
+
+/// Remember the folders a connection was last used in. Only the sides given
+/// are overwritten; nothing is written when nothing changed.
+pub fn remember_folders(id: &str, local: Option<String>, remote: Option<String>) -> AppResult<()> {
+    let mut cache = LOCAL.lock().unwrap();
+    let cfg = read_local(&mut cache)?;
+    let mut entry = cfg.last_folders.get(id).cloned().unwrap_or_default();
+    if let Some(local) = local {
+        entry.local = Some(local);
+    }
+    if let Some(remote) = remote {
+        entry.remote = Some(remote);
+    }
+    if cfg.last_folders.get(id).unwrap_or(&LastFolders::default()) == &entry {
+        return Ok(());
+    }
+    drop(cache);
+    update_local(|cfg| {
+        cfg.last_folders.insert(id.to_string(), entry);
+    })
+}
+
+/// Drop what was remembered for a deleted connection.
+pub fn forget_folders(id: &str) -> AppResult<()> {
+    if !local_config()?.last_folders.contains_key(id) {
+        return Ok(());
+    }
+    update_local(|cfg| {
+        cfg.last_folders.remove(id);
+    })
 }
 
 pub fn data_dir() -> AppResult<PathBuf> {
@@ -467,6 +516,36 @@ pub fn set_sync_dir(target: Option<PathBuf>) -> AppResult<SyncStatus> {
 mod tests {
     use super::*;
     use crate::profiles::{Auth, Protocol};
+
+    #[test]
+    fn last_folders_roundtrip_partial_and_forget() {
+        let tmp = std::env::temp_dir().join(format!("kade-last-{}", uuid::Uuid::new_v4()));
+        let _env = crate::backup::TEST_ENV.blocking_lock();
+        std::env::set_var("KADE_CONFIG_HOME", &tmp);
+        let file = tmp.join("kade").join(CONFIG_FILE);
+
+        assert_eq!(last_folders("a").unwrap(), LastFolders::default());
+        remember_folders("a", Some("/l".into()), None).unwrap();
+        remember_folders("a", None, Some("/r".into())).unwrap();
+        let got = last_folders("a").unwrap();
+        assert_eq!((got.local.as_deref(), got.remote.as_deref()), (Some("/l"), Some("/r")));
+        assert_eq!(last_folders("b").unwrap(), LastFolders::default());
+
+        // Unchanged: the file is not rewritten.
+        let before = std::fs::metadata(&file).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        remember_folders("a", Some("/l".into()), Some("/r".into())).unwrap();
+        remember_folders("a", None, None).unwrap();
+        assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), before);
+
+        // Survives a reload from disk.
+        *LOCAL.lock().unwrap() = None;
+        assert_eq!(last_folders("a").unwrap().local.as_deref(), Some("/l"));
+
+        forget_folders("a").unwrap();
+        assert_eq!(last_folders("a").unwrap(), LastFolders::default());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
 
     fn server(id: &str, name: &str, updated_at: i64) -> ServerProfile {
         ServerProfile {
