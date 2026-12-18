@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
-  import { ArrowRight, FolderSync, FolderUp, FolderDown, LoaderCircle, TriangleAlert, Search, Plus, RefreshCw, Minus, FileMinus, CircleSlash } from "@lucide/svelte";
+  import { ArrowRight, FolderSync, FolderUp, FolderDown, LoaderCircle, TriangleAlert, Search, CircleSlash, Laptop, Server } from "@lucide/svelte";
   import { api, errorMessage, type LocalLaravel, type SyncChange, type SyncDirection, type SyncPreview, type SyncPreviewItem } from "$lib/api";
   import { t, tn } from "$lib/i18n.svelte";
   import { formatSize } from "$lib/format";
@@ -326,10 +326,9 @@
 
 </script>
 
-<Modal width={660} labelledby="sync-title" onclose={onclosing}>
+<Modal width={840} radius={24} labelledby="sync-title" onclose={onclosing}>
   {#snippet header(close)}
     <div class="sh">
-      <FolderSync size={18} color="var(--pine)" />
       <div>
         <h1 id="sync-title">{t("Sync folder")}</h1>
         <p>{t("Make one folder match another. Kade shows what would change first.")}</p>
@@ -339,20 +338,25 @@
   {/snippet}
 
   <div class="body">
+    <div class="top">
+    <div class="grp">
+    <span class="h">{t("Direction")}</span>
     <div class="dir" role="radiogroup" aria-label={t("Direction")} use:radioGroup>
       <button class:on={toServer} role="radio" aria-checked={toServer} tabindex={toServer ? 0 : -1} disabled={running} onclick={() => setDirection("to_server")}>
-        <FolderUp size={16} color={toServer ? "var(--pine)" : "var(--ink2)"} />
+        <FolderUp size={16} />
         <b>{t("Sync to {name}", { name: serverName })}</b>
       </button>
       <button class:on={!toServer} role="radio" aria-checked={!toServer} tabindex={!toServer ? 0 : -1} disabled={running} onclick={() => setDirection("from_server")}>
-        <FolderDown size={16} color={!toServer ? "var(--pine)" : "var(--ink2)"} />
+        <FolderDown size={16} />
         <b>{t("Sync from {name}", { name: serverName })}</b>
       </button>
     </div>
+    </div>
 
     {#if project}
-      <div class="shortcuts" role="group" aria-label={t("Laravel folders")}>
-        <span class="lbl">{t("Laravel folders")}</span>
+      <div class="grp shortcuts" role="group" aria-label={t("Laravel folders")}>
+        <span class="h">{t("Laravel folders")}</span>
+        <div class="chips">
         {#each shortcuts as s (s.id)}
           {@const exists = s.id === "content" ? project.content : s.id === "assets" ? project.assets : project.storage}
           <button
@@ -367,28 +371,34 @@
           </button>
         {/each}
         {#if shortcutBusy}<LoaderCircle size={14} class="spin" color="var(--lichen)" />{/if}
+        </div>
       </div>
     {/if}
+    </div>
 
     <div class="paths">
       <label class="side">
-        <span class="lbl">{t("From")}</span>
+        <span class="cap">
+          {#if toServer}<Laptop size={13} />{:else}<Server size={13} />{/if}
+          {t("From")}: {toServer ? t("This computer") : serverName}
+        </span>
         {#if toServer}
           <input class="mono" bind:value={local} oninput={pathEdited} spellcheck="false" disabled={running} />
         {:else}
           <input class="mono" bind:value={remote} oninput={pathEdited} spellcheck="false" disabled={running} />
         {/if}
-        <small>{toServer ? t("This computer") : serverName}</small>
       </label>
-      <div class="arrow"><ArrowRight size={16} color="var(--lichen)" /></div>
+      <div class="arrow" class:up={toServer}><ArrowRight size={16} /></div>
       <label class="side">
-        <span class="lbl">{t("To")}</span>
+        <span class="cap">
+          {#if toServer}<Server size={13} />{:else}<Laptop size={13} />{/if}
+          {t("To")}: {toServer ? serverName : t("This computer")}
+        </span>
         {#if toServer}
           <input class="mono" bind:value={remote} oninput={pathEdited} spellcheck="false" disabled={running} />
         {:else}
           <input class="mono" bind:value={local} oninput={pathEdited} spellcheck="false" disabled={running} />
         {/if}
-        <small>{toServer ? serverName : t("This computer")}</small>
       </label>
     </div>
 
@@ -411,21 +421,21 @@
 
     <div class="opts">
       <label class="check">
-        <input type="checkbox" bind:checked={del} onchange={dirty} disabled={running} />
         <span>
-          {t("Also delete files that only exist at the destination")}
+          <b>{t("Also delete files that only exist at the destination")}</b>
           <small class:warn={del}>{t("Removes them from the destination. They go to Backups, so you can restore them.")}</small>
         </span>
+        <input type="checkbox" role="switch" bind:checked={del} onchange={dirty} disabled={running} />
       </label>
       <label class="check">
-        <input type="checkbox" bind:checked={checksum} onchange={dirty} disabled={running} />
         <span>
-          {t("Compare file contents")}
+          <b>{t("Compare file contents")}</b>
           <small>{t("Slower, but doesn't rely on size and modification time.")}</small>
         </span>
+        <input type="checkbox" role="switch" bind:checked={checksum} onchange={dirty} disabled={running} />
       </label>
       <label class="ex">
-        <span class="lbl">{t("Skip these (one pattern per line)")}</span>
+        <span class="h">{t("Skip these (one pattern per line)")}</span>
         <textarea class="mono" rows="2" bind:value={excludes} oninput={dirty} spellcheck="false" placeholder="node_modules&#10;*.log" disabled={running}></textarea>
       </label>
     </div>
@@ -436,16 +446,22 @@
       <div class="state">
         <LoaderCircle size={16} class="spin" color="var(--lichen)" />
         <span>{t("Comparing the folders…")}</span>
-        {#if slow}<button class="btn" onclick={cancelPreview}>{t("Cancel")}</button>{/if}
+        {#if slow}<button class="pill soft" onclick={cancelPreview}>{t("Cancel")}</button>{/if}
       </div>
     {:else if preview}
       {#if preview.nothing_to_do}
         <div class="state done">
-          <FolderSync size={16} color="var(--pine)" />
+          <FolderSync size={16} />
           <span>{t("Nothing to do: the folders already match.")}</span>
         </div>
       {:else if counts}
         <div class="sum">
+          <span class="h">{t("Preview")}</span>
+          <span class="bytes">
+            {#if preview.new_files}{t("{size} new", { size: formatSize(preview.new_bytes) })}{/if}
+            {#if preview.new_files && preview.updated_files} · {/if}
+            {#if preview.updated_files}{t("{size} updated", { size: formatSize(preview.updated_bytes) })}{/if}
+          </span>
           <div class="chips" role="group" aria-label={t("Show")}>
             {#each [["all", t("All")], ["new", changeLabel.new], ["updated", changeLabel.updated], ["deleted", changeLabel.deleted], ["skipped", changeLabel.skipped]] as [id, name] (id)}
               {@const n = id === "all" ? counts.all : counts[id as SyncChange]}
@@ -456,11 +472,6 @@
               {/if}
             {/each}
           </div>
-          <span class="bytes">
-            {#if preview.new_files}{t("{size} new", { size: formatSize(preview.new_bytes) })}{/if}
-            {#if preview.new_files && preview.updated_files} · {/if}
-            {#if preview.updated_files}{t("{size} updated", { size: formatSize(preview.updated_bytes) })}{/if}
-          </span>
         </div>
 
         {#if preview.deleted > 0}
@@ -477,19 +488,14 @@
           <Search size={14} color="var(--lichen)" />
           <input bind:value={query} oninput={() => (scrollTop = 0)} placeholder={t("Filter by name")} aria-label={t("Filter by name")} spellcheck="false" />
         </label>
-        <div class="changes" style:height="{LIST_H}px" onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)} role="list" tabindex="-1">
+        <div class="changes" class:up={toServer} style:height="{LIST_H}px" onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)} role="list" tabindex="-1">
           {#if matches.length === 0}
             <div class="none">{t("No matches")}</div>
           {:else}
             <div style:height="{matches.length * ROW}px" style:padding-top="{first * ROW}px" style:box-sizing="border-box">
               {#each windowed as item, i (first + i)}
                 <div class="row {item.change}" role="listitem" title={item.path} style:height="{ROW}px">
-                  <span class="kind" title={changeLabel[item.change]}>
-                    {#if item.change === "new"}<Plus size={13} />
-                    {:else if item.change === "updated"}<RefreshCw size={12} />
-                    {:else if item.change === "deleted"}<FileMinus size={13} />
-                    {:else}<Minus size={13} />{/if}
-                  </span>
+                  <span class="kind">{changeLabel[item.change]}</span>
                   <span class="p mono">{item.path}{item.is_dir && !item.path.endsWith("/") ? "/" : ""}</span>
                   <span class="sz mono">{item.is_dir ? "" : item.size == null ? "—" : formatSize(item.size)}</span>
                 </div>
@@ -503,8 +509,7 @@
             {t("The list shows the first {n} changes; the totals above count everything.", { n: preview.items.length })}
           </p>
         {/if}
-        <p class="note quiet">{t("Files replaced by a sync get your user's default group on the server.")}</p>
-      {/if}
+              {/if}
     {/if}
 
     {#if stale}
@@ -513,15 +518,18 @@
   </div>
 
   <div class="foot">
-    <button class="btn ghost" onclick={onclosing}>{t("Cancel")}</button>
+    <p class="fnote">
+      {#if preview && !preview.nothing_to_do}{t("Files replaced by a sync get your user's default group on the server.")}{/if}
+    </p>
+    <button class="pill ghost" onclick={onclosing}>{t("Cancel")}</button>
     {#if preview && !preview.nothing_to_do && !stale}
-      <button class="btn" onclick={runPreview} disabled={!canPreview}>{t("Preview again")}</button>
-      <button class="btn pri" onclick={start} disabled={starting}>
-        {#if starting}<LoaderCircle size={14} class="spin" />{:else}<FolderSync size={14} />{/if}
+      <button class="pill soft" onclick={runPreview} disabled={!canPreview}>{t("Preview again")}</button>
+      <button class="pill go" class:up={toServer} onclick={start} disabled={starting}>
+        {#if starting}<LoaderCircle size={14} class="spin" />{/if}
         {t("Start sync")}
       </button>
     {:else}
-      <button class="btn pri" onclick={runPreview} disabled={!canPreview}>
+      <button class="pill go" class:up={toServer} onclick={runPreview} disabled={!canPreview}>
         {#if running}<LoaderCircle size={14} class="spin" />{/if}
         {stale || preview ? t("Preview again") : t("Preview")}
       </button>
@@ -534,115 +542,192 @@
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 18px 22px 14px;
-    border-bottom: 1px solid var(--mist2);
-  }
-  .sh :global(svg) {
-    margin-top: 3px;
+    padding: 26px 26px 18px;
   }
   h1 {
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 44px;
+    font-weight: 850;
+    font-stretch: 80%;
+    letter-spacing: -0.035em;
+    line-height: 0.92;
   }
   .sh p {
-    color: var(--lichen);
-    margin-top: 2px;
+    color: var(--ink2);
+    margin-top: 6px;
+    font-size: 13.5px;
   }
   .body {
-    padding: 16px 22px 8px;
+    border-top: 1px solid var(--mist2);
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+  }
+  .body > :global(*) {
+    flex: none;
+  }
+  /* Every block is a band between hairlines, like the frame's sections. */
+  .body > * {
+    padding: 18px 26px;
+  }
+  .body > * + * {
+    border-top: 1px solid var(--mist2);
+  }
+  .h {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--granite);
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 36px;
+    align-items: flex-start;
+  }
+  .grp {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
   }
   .dir {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--mist2);
   }
   .dir button {
     display: flex;
     align-items: center;
-    gap: 8px;
-    border: 1px solid var(--mist);
-    border-radius: 10px;
-    padding: 9px 12px;
-    text-align: left;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    color: var(--ink2);
   }
   .dir button b {
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .dir button.on {
-    border-color: var(--pine);
-    box-shadow: 0 0 0 3px var(--pine-t);
+    background: var(--paper);
+    color: var(--granite);
+    box-shadow: var(--shadow-sm);
   }
   .dir button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
+  .chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--mist2);
+    font-weight: 700;
+    color: var(--granite);
+  }
+  .chip b {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--paper);
+    font-size: 12px;
+    text-align: center;
+  }
+  .chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .chip:hover:not(:disabled):not(.on) {
+    background: var(--mist);
+  }
+  .chip.on {
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
+  .chip.on b {
+    color: var(--granite);
+  }
   .paths {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
-    gap: 8px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
   }
   .side {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 3px;
     min-width: 0;
+    padding: 12px 18px 12px;
+    border-radius: 18px;
+    background: var(--mist2);
   }
-  .side small {
-    color: var(--lichen);
-    font-size: 11.5px;
+  .side:focus-within {
+    box-shadow: 0 0 0 2px var(--accent);
   }
-  .shortcuts {
-    display: flex;
+  .cap {
+    display: inline-flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--lichen);
   }
-  .shortcuts .lbl {
-    margin-right: 4px;
+  .arrow {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--inverse);
+    color: var(--on-inverse);
+    display: grid;
+    place-items: center;
+  }
+  .arrow.up {
+    background: var(--accent);
+    color: var(--on-accent);
   }
   .notes {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
-  .arrow {
-    height: 34px;
-    margin-top: 16px;
-    display: grid;
-    place-items: center;
-  }
   input:not([type="checkbox"]),
   textarea {
-    border: 1px solid var(--mist);
-    border-radius: 8px;
-    padding: 0 10px;
-    background: var(--paper);
+    border: 0;
+    background: transparent;
     outline: 0;
     width: 100%;
-    font-size: 12px;
-  }
-  input:not([type="checkbox"]) {
-    height: 34px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0;
   }
   textarea {
-    padding: 8px 10px;
     resize: vertical;
     min-height: 54px;
     max-height: 140px;
-    line-height: 1.5;
+    line-height: 1.6;
+    padding: 12px 18px;
+    border: 1px solid var(--mist);
+    border-radius: 18px;
+    font-weight: 500;
+    background: var(--paper);
   }
-  input:not([type="checkbox"]):focus,
   textarea:focus {
-    border-color: var(--pine);
-    box-shadow: 0 0 0 3px var(--pine-t);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-t);
   }
   input:disabled,
   textarea:disabled {
@@ -651,38 +736,80 @@
   .opts {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 0;
+    padding: 0;
+  }
+  .opts > * {
+    padding: 14px 26px;
+  }
+  .opts > * + * {
+    border-top: 1px solid var(--mist2);
   }
   .check {
     display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    color: var(--granite);
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    cursor: pointer;
   }
-  .check input {
-    accent-color: var(--pine);
-    margin-top: 3px;
-  }
-  .check small.warn {
-    color: var(--amber-ink);
+  .check b {
+    display: block;
+    font-weight: 700;
   }
   .check small {
     display: block;
     color: var(--lichen);
-    font-size: 11.5px;
+    font-size: 12.5px;
     margin-top: 1px;
+  }
+  .check small.warn {
+    color: var(--amber-ink);
+  }
+  /* The same checkbox, drawn as a switch. */
+  .check input {
+    appearance: none;
+    flex: none;
+    width: 40px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--mist);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .check input::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.15s;
+  }
+  .check input:checked {
+    background: var(--inverse);
+  }
+  .check input:checked::after {
+    transform: translateX(16px);
+    background: var(--on-inverse);
+  }
+  .check input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .ex {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 8px;
   }
   .err {
     display: flex;
     gap: 8px;
     align-items: flex-start;
-    padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: 0;
     background: var(--danger-t);
     color: var(--danger);
     font-size: 12.5px;
@@ -695,64 +822,35 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 14px;
-    border-radius: 10px;
-    background: var(--snow);
-    border: 1px solid var(--mist2);
     color: var(--ink2);
   }
-  .state .btn {
+  .state .pill {
     margin-left: auto;
   }
   .state.done {
-    background: var(--pine-t);
-    border-color: transparent;
+    background: var(--mist2);
     color: var(--granite);
+    font-weight: 700;
   }
   .sum {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
     flex-wrap: wrap;
-  }
-  .chips {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .chip {
-    border: 1px solid var(--mist);
-    border-radius: 99px;
-    padding: 3px 11px;
-    font-size: 12px;
-    color: var(--ink2);
-  }
-  .chip b {
-    font-weight: 600;
-    margin-left: 3px;
-    color: var(--granite);
-  }
-  .chip:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  .chip:hover:not(:disabled) {
-    background: var(--mist2);
-  }
-  .chip.on {
-    border-color: var(--pine);
-    background: var(--pine-t);
   }
   .bytes {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--granite);
+  }
+  .sum .chips {
     margin-left: auto;
-    font-size: 12px;
-    color: var(--lichen);
   }
   .note {
     display: flex;
     gap: 8px;
     align-items: flex-start;
-    font-size: 12px;
+    font-size: 12.5px;
     line-height: 1.45;
     color: var(--ink2);
   }
@@ -761,8 +859,6 @@
     margin-top: 2px;
   }
   .note.warn {
-    padding: 8px 10px;
-    border-radius: 8px;
     background: var(--amber-t);
     color: var(--amber-ink);
   }
@@ -772,22 +868,31 @@
   .find {
     position: relative;
     display: block;
+    padding-top: 0;
   }
   .find :global(svg) {
     position: absolute;
-    left: 10px;
-    top: 10px;
+    left: 16px;
+    top: 13px;
   }
   .find input {
-    padding-left: 30px;
+    height: 40px;
+    padding: 0 16px 0 38px;
+    border-radius: 999px;
+    background: var(--mist2);
     font-family: var(--sans);
+    font-weight: 500;
   }
-  .changes {
+  .find input:focus {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .body > .changes {
     overflow-y: auto;
-    border: 1px solid var(--mist);
-    border-radius: 8px;
-    background: var(--paper);
-    flex: none;
+    border-radius: 18px;
+    background: var(--mist2);
+    margin: 0 26px;
+    padding: 0;
+    border-top: 0;
   }
   .none {
     padding: 28px;
@@ -796,36 +901,37 @@
   }
   .row {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) auto;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 0 10px;
-    font-size: 12px;
+    gap: 12px;
+    padding: 0 16px;
+    font-size: 12.5px;
   }
   .row:hover {
-    background: var(--mist2);
+    background: var(--mist);
   }
   .kind {
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
+    justify-self: start;
+    padding: 1px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--paper);
+    color: var(--granite);
   }
-  .row.new .kind {
-    background: var(--pine-t);
-    color: var(--pine);
+  .changes.up .row.new .kind {
+    background: var(--accent-t);
+    color: var(--accent);
   }
   .row.updated .kind {
     background: var(--amber-t);
-    color: var(--amber);
+    color: var(--amber-ink);
   }
   .row.deleted .kind {
     background: var(--danger-t);
     color: var(--danger);
   }
   .row.skipped .kind {
-    background: var(--mist2);
     color: var(--lichen);
   }
   .row.deleted .p {
@@ -841,13 +947,72 @@
   }
   .sz {
     color: var(--lichen);
-    font-size: 11px;
+    font-size: 11.5px;
   }
   .foot {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    padding: 12px 22px 16px;
+    padding: 16px 26px 22px;
+    border-top: 1px solid var(--mist2);
+  }
+  .fnote {
+    margin-right: auto;
+    color: var(--lichen);
+    font-size: 12.5px;
+    min-width: 0;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex: none;
+  }
+  .pill.ghost {
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+  }
+  .pill.soft {
+    background: var(--mist2);
+  }
+  .pill.ghost:hover,
+  .pill.soft:hover:not(:disabled) {
+    background: var(--mist);
+  }
+  /* Start sync goes up to the server: accent. From the server it comes down: ink. */
+  .pill.go {
+    height: 44px;
+    padding: 0 28px;
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
+  .pill.go.up {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .pill.go:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+  .pill:disabled {
+    background: var(--mist2);
+    color: var(--faint);
+    cursor: not-allowed;
+    opacity: 1;
+  }
+  @media (max-width: 720px) {
+    .paths {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .arrow {
+      transform: rotate(90deg);
+      justify-self: center;
+    }
   }
 </style>

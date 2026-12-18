@@ -151,10 +151,15 @@
   }
   .x {
     margin-left: auto;
-    padding: 6px;
-    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    background: var(--mist2);
   }
   .x:hover {
-    background: var(--mist2);
+    background: var(--mist);
   }
 </style>
