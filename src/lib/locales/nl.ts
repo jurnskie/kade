@@ -436,8 +436,6 @@ const nl: Record<string, string> = {
   "Not on server": "Niet op server",
   "Compared": "Vergeleken",
   "In both": "In beide",
-  "Upload {n} newer items": "{n} nieuwere items uploaden",
-  "Download {n} from server": "{n} van server downloaden",
   "Nothing to compare in these folders": "Niets te vergelijken in deze mappen",
   "Nothing matches this filter": "Niets voldoet aan dit filter",
   "Upload {name} to the server": "{name} uploaden naar de server",

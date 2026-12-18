@@ -39,12 +39,12 @@
   {@const up = tab.comparePending.upload}
   {#if down.length}
     <button class="pill" onclick={() => tabs.send(tab, "download", [...down])}>
-      <span class="txt">{t("Download {n} from server", { n: down.length })}</span>
+      <span class="txt">{t("Download {n} items", { n: down.length })}</span>
     </button>
   {/if}
   {#if up.length}
     <button class="pill up" onclick={() => tabs.send(tab, "upload", [...up])}>
-      <span class="txt">{t("Upload {n} newer items", { n: up.length })}</span>
+      <span class="txt">{t("Upload {n} items", { n: up.length })}</span>
     </button>
   {/if}
 {:else if tab.view === "files" && tab.hasFiles && side && paths.length}

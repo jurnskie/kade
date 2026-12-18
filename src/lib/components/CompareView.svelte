@@ -74,11 +74,11 @@
     }
   }
 
-  /** Opening a folder goes into it on every side that has it; the other side stays put. */
+  /** A folder on both sides opens on both; a one-sided folder only has a move. */
   function open(row: Row) {
-    if (row.kind !== "dir") return;
-    if (row.local) tab.localPath = row.local.path;
-    if (row.remote) tab.remotePath = row.remote.path;
+    if (row.kind !== "dir" || !row.local || !row.remote) return;
+    tab.localPath = row.local.path;
+    tab.remotePath = row.remote.path;
   }
 
   function up() {
@@ -128,10 +128,12 @@
         {@const r = side(row.remote)}
         <div class="grid row">
           <span class="c-name name">
-            {#if row.kind === "dir"}
-              <button class="open" title={row.status === "both" ? t("Opens on both sides") : ""} onclick={() => open(row)}>
+            {#if row.kind === "dir" && row.status === "both"}
+              <button class="open" title={t("Opens on both sides")} onclick={() => open(row)}>
                 <Folder size={18} /><span>{row.name}</span>
               </button>
+            {:else if row.kind === "dir"}
+              <span class="open"><Folder size={18} /><span>{row.name}</span></span>
             {:else}
               <span class="open"><File size={18} /><span>{row.name}</span></span>
             {/if}
