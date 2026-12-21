@@ -84,25 +84,42 @@ pub struct OpSshKey {
 const OP_TIMEOUT: Duration = Duration::from_secs(90);
 
 async fn op_raw(args: &[&str], account: Option<&str>) -> AppResult<String> {
-    let mut cmd = crate::hostenv::async_command("op");
-    cmd.args(args);
+    let mut args = args.to_vec();
     if let Some(account) = account.filter(|a| !a.is_empty()) {
-        cmd.args(["--account", account]);
+        args.extend(["--account", account]);
     }
-    // An unanswered approval would otherwise hang forever; dropping the future on timeout kills `op`.
-    cmd.kill_on_drop(true);
-    let out = match tokio::time::timeout(OP_TIMEOUT, cmd.output()).await {
-        Ok(out) => out,
-        Err(_) => return Err(AppError::OnePassword { message: friendly(OpFailure::TimedOut) }),
+    let mut out = run_op("op", &args).await?;
+    // Some Linux launchers start Kade in a context whose `op` the 1Password app refuses
+    // ("connecting to desktop app: connection reset"), while an `op` started by systemd is trusted.
+    if cfg!(target_os = "linux") && !out.status.success() && desktop_app_refused(&String::from_utf8_lossy(&out.stderr)) {
+        let via: Vec<&str> = ["--user", "--pipe", "--wait", "--quiet", "--collect", "--", "op"].into_iter().chain(args.iter().copied()).collect();
+        if let Ok(retry) = run_op("systemd-run", &via).await {
+            out = retry;
+        }
     }
-    .map_err(|e| AppError::AgentUnavailable {
-        message: tr!("1Password CLI (op) not found: {e}", "1Password CLI (op) niet gevonden: {e}", e = e),
-    })?;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         return Err(AppError::OnePassword { message: friendly(classify(&err)) });
     }
     String::from_utf8(out.stdout).map_err(AppError::other)
+}
+
+async fn run_op(program: &str, args: &[&str]) -> AppResult<std::process::Output> {
+    let mut cmd = crate::hostenv::async_command(program);
+    cmd.args(args);
+    // An unanswered approval would otherwise hang forever; dropping the future on timeout kills `op`.
+    cmd.kill_on_drop(true);
+    match tokio::time::timeout(OP_TIMEOUT, cmd.output()).await {
+        Ok(out) => out.map_err(|e| AppError::AgentUnavailable {
+            message: tr!("1Password CLI (op) not found: {e}", "1Password CLI (op) niet gevonden: {e}", e = e),
+        }),
+        Err(_) => Err(AppError::OnePassword { message: friendly(OpFailure::TimedOut) }),
+    }
+}
+
+fn desktop_app_refused(stderr: &str) -> bool {
+    let lower = stderr.to_lowercase();
+    lower.contains("connecting to desktop app") && lower.contains("connection reset")
 }
 
 #[derive(Debug, PartialEq)]
@@ -293,6 +310,12 @@ mod tests {
         assert_eq!(strip_prefix("[ERROR] 2026/10/08 12:00:00 authorization prompt dismissed"), "authorization prompt dismissed");
         assert_eq!(strip_prefix("plain message"), "plain message");
         assert_eq!(strip_prefix("[ERROR] 2026/10/08 12:00:00 2026 is a year"), "2026 is a year");
+    }
+
+    #[test]
+    fn detects_the_desktop_app_refusing_op() {
+        assert!(desktop_app_refused("[ERROR] 2026/12/21 18:00:00 could not read secret 'op://v/i/password': error initializing client: connecting to desktop app: connection reset, make sure 1Password CLI is installed correctly"));
+        assert!(!desktop_app_refused("[ERROR] 2026/12/21 18:00:00 account is not signed in"));
     }
 
     #[test]
