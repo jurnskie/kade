@@ -92,7 +92,8 @@ async fn op_raw(args: &[&str], account: Option<&str>) -> AppResult<String> {
     // Some Linux launchers start Kade in a context whose `op` the 1Password app refuses
     // ("connecting to desktop app: connection reset"), while an `op` started by systemd is trusted.
     if cfg!(target_os = "linux") && !out.status.success() && desktop_app_refused(&String::from_utf8_lossy(&out.stderr)) {
-        let via: Vec<&str> = ["--user", "--pipe", "--wait", "--quiet", "--collect", "--", "op"].into_iter().chain(args.iter().copied()).collect();
+        let via: Vec<&str> =
+            ["--user", "--pipe", "--wait", "--quiet", "--collect", "--", "op"].into_iter().chain(args.iter().copied()).collect();
         if let Ok(retry) = run_op("systemd-run", &via).await {
             out = retry;
         }
