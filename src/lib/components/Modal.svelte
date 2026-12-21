@@ -38,7 +38,6 @@
     /** A hairline around the sheet, for large sheets that need a crisp edge. */
     ring?: boolean;
     escape?: boolean;
-    /** Corner radius of the sheet in px. */
     radius?: number;
     /** The dialog's own header; it gets the close button to place in its layout. */
     header?: Snippet<[close: Snippet]>;

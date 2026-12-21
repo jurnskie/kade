@@ -20,7 +20,6 @@
     ondelete,
   }: {
     initial: ServerProfile | null;
-    /** Group a new connection starts in. */
     defaultGroup?: string;
     groups: string[];
     workspaces: Workspace[];

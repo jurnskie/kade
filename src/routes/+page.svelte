@@ -88,7 +88,6 @@
     } else if (byConnect || onTab) screen = { kind: "tab", sessionId: id };
   });
 
-  /** The tab on screen, if any. */
   const shownTab = $derived(screen.kind === "tab" ? (tabs.find(screen.sessionId) ?? null) : null);
 
   // Keep <html lang> in step with the chosen language (screen readers, hyphenation).

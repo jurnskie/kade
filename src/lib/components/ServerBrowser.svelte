@@ -21,7 +21,6 @@
     onswitch,
     onmanage,
   }: {
-    /** The connections of the active workspace. */
     servers: ServerProfile[];
     /** Server ids with an open tab. */
     connected: Set<string>;

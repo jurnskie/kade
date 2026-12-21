@@ -19,7 +19,6 @@
     screen: Screen;
     settingsOpen: boolean;
     onservers: () => void;
-    /** Show an open connection's tab. */
     onselect: (sessionId: string) => void;
     onsearch: () => void;
     onbackups: () => void;
