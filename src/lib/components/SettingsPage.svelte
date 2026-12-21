@@ -652,7 +652,7 @@
     color: var(--granite);
   }
   .seg label.on {
-    background: var(--paper);
+    background: var(--raised);
     color: var(--granite);
     box-shadow: var(--shadow-sm);
   }

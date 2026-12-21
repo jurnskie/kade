@@ -12,6 +12,8 @@
 /* Shared, light. */
 :root {
   --glass: rgba(255, 255, 255, 0.55);
+  /* The selected pill in a segmented switch: it has to sit above its --mist2 track. */
+  --raised: var(--paper);
   /* Connected / online: green in every palette, so it never reads as a warning. */
   --online: #17723a;
   --online-t: #e0f1e5;
@@ -49,6 +51,8 @@
 /* Shared, dark. Placed before the palette blocks so a palette can override. */
 [data-scheme="dark"] {
   --glass: rgba(255, 255, 255, 0.04);
+  /* Dark --paper is darker than --mist2, so lift the pill above the track instead. */
+  --raised: color-mix(in srgb, var(--granite) 16%, var(--mist2));
   --online: #6fcf8f;
   --online-t: #1b3426;
   --amber: #e3a84c;
